@@ -912,20 +912,11 @@
       "type": "timeseries"
     },
     {
-      "id": 133,
-      "type": "timeseries",
-      "title": "YRCache token命中率构成",
-      "description": "三层命中构成(chunk 级口径): 分子为各层索引命中次数, 分母统一为内存层探测总数(每 chunk 必探); 三层之和=chunk 总命中率。共享存储未部署时无数据。",
       "datasource": {
         "type": "prometheus",
         "uid": "cf5zm84e41v5se"
       },
-      "gridPos": {
-        "h": 8,
-        "w": 8,
-        "x": 16,
-        "y": 24
-      },
+      "description": "三层命中构成(chunk 级口径): 分子为各层索引命中次数, 分母统一为内存层探测总数(每 chunk 必探); 三层之和=chunk 总命中率。共享存储未部署时无数据。",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -938,6 +929,13 @@
         },
         "overrides": []
       },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 24
+      },
+      "id": 133,
       "options": {
         "legend": {
           "displayMode": "list",
@@ -951,21 +949,23 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "sum by (service_name) (rate(yrcache_dram_lookup_hits_total{service_name=~\"$service_name\"}[$__rate_interval])) / (sum by (service_name) (rate(yrcache_dram_lookup_total{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "内存层命中率"
+          "legendFormat": "内存层命中率",
+          "refId": "A"
         },
         {
-          "refId": "B",
           "expr": "sum by (service_name) (rate(yrcache_ssd_lookup_hits_total{service_name=~\"$service_name\"}[$__rate_interval])) / (sum by (service_name) (rate(yrcache_dram_lookup_total{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "本地SSD层命中率"
+          "legendFormat": "本地SSD层命中率",
+          "refId": "B"
         },
         {
-          "refId": "C",
           "expr": "sum by (service_name) (rate(yrcache_shared_storage_lookup_hits_total{service_name=~\"$service_name\"}[$__rate_interval])) / (sum by (service_name) (rate(yrcache_dram_lookup_total{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "共享存储层命中率"
+          "legendFormat": "共享存储层命中率",
+          "refId": "C"
         }
-      ]
+      ],
+      "title": "YRCache token命中率构成",
+      "type": "timeseries"
     },
     {
       "collapsed": false,
@@ -2875,6 +2875,57 @@
         "type": "prometheus",
         "uid": "cf5zm84e41v5se"
       },
+      "description": "成功率=预取成功 chunk/(成功+失败); 失败率=预取失败 chunk/(成功+失败)。分母为已结算 chunk, 两者之和恒为 1; 无失败发生时失败率显示 0。",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never"
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 91
+      },
+      "id": 184,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) / ((sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval]))) + (sum by (service_name) (rate(yrcache_prefetch_failed_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) or (sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) * 0)))",
+          "legendFormat": "成功率",
+          "refId": "A"
+        },
+        {
+          "expr": "(sum by (service_name) (rate(yrcache_prefetch_failed_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) or (sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) * 0)) / ((sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval]))) + (sum by (service_name) (rate(yrcache_prefetch_failed_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) or (sum by (service_name) (rate(yrcache_prefetch_success_chunks_total{service_name=~\"$service_name\"}[$__rate_interval])) * 0)))",
+          "legendFormat": "失败率",
+          "refId": "B"
+        }
+      ],
+      "title": "prefetch读取成功率/失败率",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf5zm84e41v5se"
+      },
       "description": "已提交、未被加载的数据块数量(当前为字节口径, chunk 计数待新增); 附等待字节预算准入的请求数对照。",
       "fieldConfig": {
         "defaults": {
@@ -2891,8 +2942,8 @@
       "gridPos": {
         "h": 8,
         "w": 12,
-        "x": 12,
-        "y": 91
+        "x": 0,
+        "y": 99
       },
       "id": 183,
       "options": {
@@ -2927,7 +2978,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 99
+        "y": 107
       },
       "id": 10,
       "panels": [],
@@ -2956,7 +3007,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 100
+        "y": 108
       },
       "id": 190,
       "options": {
@@ -3012,7 +3063,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 100
+        "y": 108
       },
       "id": 191,
       "options": {
@@ -3028,14 +3079,14 @@
       },
       "targets": [
         {
-          "refId": "A",
           "expr": "(sum by (service_name) (yrcache_dram_lru_used_bytes{job=\"yrcache\", service_name=~\"$service_name\"})) / (sum by (service_name) (yrcache_dram_lru_capacity_bytes{job=\"yrcache\", service_name=~\"$service_name\"}))",
-          "legendFormat": "LRU使用率"
+          "legendFormat": "LRU使用率",
+          "refId": "A"
         },
         {
-          "refId": "B",
           "expr": "(sum by (service_name) (yrcache_engine_memory_pool_used_bytes{job=\"yrcache\", service_name=~\"$service_name\"})) / (sum by (service_name) (yrcache_engine_memory_pool_capacity_bytes{job=\"yrcache\", service_name=~\"$service_name\"}))",
-          "legendFormat": "内存池使用率"
+          "legendFormat": "内存池使用率",
+          "refId": "B"
         }
       ],
       "title": "内存使用率",
@@ -3077,5 +3128,6 @@
   "timepicker": {},
   "timezone": "browser",
   "title": "YRCache_TTFT_Analysis",
-  "uid": "yrcache-monitor"
+  "uid": "yrcache-monitor",
+  "version": 58
 }
