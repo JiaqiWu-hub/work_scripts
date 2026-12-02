@@ -20,12 +20,12 @@ Each prompt contains 64 complete chunks. At 192 KiB of KV per token for this mod
 
 ## Prepare
 
-The reference setup uses Python 3.12, vLLM 0.24.0, EvalScope 1.10.0, LMCache 0.5.3 with custom I/O metrics, and YRCache 1.9.0 (build `a10a938-dirty`). The reference YRCache wheel has SHA-256 `1c05572b5882529e046795d44ede33e1cc78ab1860ff026214d357e0d65b418c`. Use the same model and tokenizer for both backends. Check these settings when moving to a different host.
+The reference setup uses Python 3.12, vLLM 0.24.0, EvalScope 1.10.0, LMCache 0.5.3, and YRCache 1.9.0 (build `a10a938-dirty`). The reference YRCache wheel has SHA-256 `1c05572b5882529e046795d44ede33e1cc78ab1860ff026214d357e0d65b418c`. Use the same model and tokenizer for both backends. Check these settings when moving to a different host.
 
 | Item | Files and settings |
 | --- | --- |
 | Model and Python environment | Both vLLM launchers and `evalscope/n64-16k-c3-prestress_test.sh` contain host-specific paths. Match the model, tokenizer, `/test/venv`, and client endpoint. The commands below run on the inference host. |
-| LMCache dependencies | Both `lmcache/*io_metrics.sh` wrappers use the custom source tree at `LMCACHE_ROOT`. The server wrapper also checks for the compiled Python 3.12 `lmcache_fs` extension. Check the `numactl` path in `lmcache/start_lmcache.sh` and allow enough memory on NUMA node 0 for the 220 GiB L1 allocation. |
+| LMCache dependencies | Use the Python 3.12 environment where the custom LMCache build is installed. Check the `numactl` path in `lmcache/start_lmcache.sh` and allow enough memory on NUMA node 0 for the 220 GiB L1 allocation. |
 
 ### Set the case directory
 
@@ -44,13 +44,13 @@ Stop any previous test instance and check that GPU 0 and port 8000 are free. Sta
 **1. Start the services.** Start LMCache in terminal A.
 
 ```bash
-bash lmcache/start_lmcache_io_metrics.sh
+bash lmcache/start_lmcache.sh
 ```
 
 Once terminal A reports that ZMQ is listening on port 5555, start vLLM in terminal B.
 
 ```bash
-bash lmcache/start_lmcache_vllm_io_metrics.sh
+bash lmcache/start_lmcache_vllm.sh
 ```
 
 **2. Fill the DRAM cache.** In terminal C, switch to the results directory and check that the model is ready.

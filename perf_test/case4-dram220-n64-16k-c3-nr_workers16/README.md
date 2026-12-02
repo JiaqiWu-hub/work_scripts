@@ -8,14 +8,14 @@ The workload represents about 193.17 GiB of KV data at 192 KiB/token. Check evic
 
 ## Before you start
 
-The reference setup uses LMCache 0.5.3 (custom build with I/O metrics), YRCache 1.9.0, vLLM 0.24.0, EvalScope 1.10.0, Python 3.12 and DeepSeek-R1-Distill-Qwen-14B. Supply the model, software, GPU and a dedicated local cache disk. The examples assume the case directory at `/workspaces/case4-dram220-n64-16k-c3-nr_workers16`. Adjust this path and the host-specific settings below.
+The reference setup uses LMCache 0.5.3, YRCache 1.9.0, vLLM 0.24.0, EvalScope 1.10.0, Python 3.12 and DeepSeek-R1-Distill-Qwen-14B. Supply the model, software, GPU and a dedicated local cache disk. The examples assume the case directory at `/workspaces/case4-dram220-n64-16k-c3-nr_workers16`. Adjust this path and the host-specific settings below.
 
 | Setting | Where to check |
 | --- | --- |
 | Python environment | If the environment moves, update `/test/venv` in the launchers, EvalScope scripts and PATH commands. |
 | Model and tokenizer | Match the model in both vLLM launchers to `TOKENIZER_PATH` in the EvalScope script. Match `--served-model-name` to `MODEL` (default `deepseek-14b`). |
 | API and GPU | Update `WARMUP_URL`, `PRESTRESS_URL`, `TEST_URL` and the readiness checks. The launchers use GPU 0, port 8000 and tensor parallel size 1. |
-| LMCache | In both metrics wrappers, set `LMCACHE_ROOT` to the custom source tree and `PYTHON_BIN` to its interpreter. The wrappers check the metrics modules and Python 3.12 native extension. In `lmcache/start_lmcache.sh`, check the numactl path, NUMA node and L2 adapter's disk path. Keep L1 at 220 GiB. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. Ensure the log and metrics directories are writable. |
+| LMCache | In `lmcache/start_lmcache.sh`, check the numactl path, NUMA node and L2 adapter's disk path. Keep L1 at 220 GiB. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. Ensure the log and metrics directories are writable. |
 | YRCache | In `yrcache/yrcache.yaml`, keep the CPU cache settings at 232 total and 12 reserved. Set `local_disk_cache_config.local_disks` for your disk. The suffix in `/test/data_disk_1/case2-yrcache:100` is a disk percentage (100%), not a GiB limit. Enable local disk caching and disable shared storage caching. Create a writable `PROMETHEUS_MULTIPROC_DIR` for the launcher. |
 
 ## LMCache
@@ -31,7 +31,7 @@ rm -rf /test/data_disk/case2-lmcache/*
 
 ```bash
 cd /workspaces/case4-dram220-n64-16k-c3-nr_workers16/lmcache
-bash start_lmcache_io_metrics.sh
+bash start_lmcache.sh
 ```
 
 3. Wait for terminal A to report `LMCache ZMQ cache server is running on tcp://127.0.0.1:5555` (allocating 220 GiB can take over a minute). Start vLLM in terminal B. Keep it running.
@@ -39,7 +39,7 @@ bash start_lmcache_io_metrics.sh
 ```bash
 export PATH="/test/venv/bin:$PATH"
 cd /workspaces/case4-dram220-n64-16k-c3-nr_workers16/lmcache
-bash start_lmcache_vllm_io_metrics.sh
+bash start_lmcache_vllm.sh
 ```
 
 4. In terminal C, wait until the API lists `deepseek-14b`, then run the fill pass.

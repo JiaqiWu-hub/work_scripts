@@ -25,7 +25,7 @@
 | 项目 | 文件及设置 |
 | --- | --- |
 | 模型和 Python 环境 | 两个 vLLM 启动脚本和 `evalscope/n64-16k-c3-prestress_test.sh` 使用本机绝对路径。对齐模型、tokenizer、`/test/venv` 和客户端地址。下例在推理服务器上运行。 |
-| LMCache 依赖 | 两个 `lmcache/*io_metrics.sh` 中的 `LMCACHE_ROOT` 指向定制源码树。服务端启动脚本会检查已编译的 Python 3.12 `lmcache_fs` 扩展。`lmcache/start_lmcache.sh` 使用 `numactl`，NUMA 节点 0 需要足够内存分配 L1。 |
+| LMCache 依赖 | 在已安装定制 LMCache 的 Python 3.12 环境中启动。`lmcache/start_lmcache.sh` 使用 `numactl`，NUMA 节点 0 需要足够内存分配 L1。 |
 
 ### 进入用例目录
 
@@ -44,13 +44,13 @@ CASE=$PWD
 **1. 启动服务。** 在终端 A 启动 LMCache。
 
 ```bash
-bash lmcache/start_lmcache_io_metrics.sh
+bash lmcache/start_lmcache.sh
 ```
 
 等终端 A 显示 ZMQ 已监听 5555，在终端 B 启动 vLLM。
 
 ```bash
-bash lmcache/start_lmcache_vllm_io_metrics.sh
+bash lmcache/start_lmcache_vllm.sh
 ```
 
 **2. 第一轮：填充内存缓存。** 在终端 C 进入结果目录，检查模型是否就绪。

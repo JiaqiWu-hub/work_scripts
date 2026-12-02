@@ -14,7 +14,7 @@
 
 | 组件 | 原测试版本 |
 | --- | --- |
-| LMCache | 0.5.3，使用带 I/O metrics 的定制源码 |
+| LMCache | 0.5.3 |
 | YRCache | 1.9.0 |
 | vLLM | 0.24.0 |
 | EvalScope | 1.10.0 |
@@ -33,9 +33,7 @@ case4-dram220-n64-16k-c3-nr_workers16/
 │   └── kv_prestress_test_90s_30k64.sh    # 其他场景备份
 ├── lmcache/
 │   ├── start_lmcache.sh
-│   ├── start_lmcache_io_metrics.sh
-│   ├── start_lmcache_vllm.sh
-│   └── start_lmcache_vllm_io_metrics.sh
+│   └── start_lmcache_vllm.sh
 └── yrcache/
     ├── start_yrcache_vllm_1_9.sh
     └── yrcache.yaml
@@ -59,11 +57,8 @@ case4-dram220-n64-16k-c3-nr_workers16/
 
 | 文件 | 需要核对或修改的内容 |
 | --- | --- |
-| `lmcache/start_lmcache_io_metrics.sh`、`lmcache/start_lmcache_vllm_io_metrics.sh` | `LMCACHE_ROOT` 改为实际的 **LMCache 定制源码目录**；`PYTHON_BIN` 改为虚拟环境中的 `python3` 路径 |
 | `lmcache/start_lmcache.sh` | `numactl` 可执行文件路径、NUMA node、`--l1-size-gb` 内存容量，以及 `--l2-adapter` 中的 `base_path` 本地缓存目录 |
 | `lmcache/start_lmcache_vllm.sh` | 模型路径、虚拟环境路径；`PROMETHEUS_MULTIPROC_DIR` 和 `mkdir -p` 中的日志/指标目录应存在且可写 |
-
-`LMCACHE_ROOT` 仍指向定制源码，不要改为本 case 的 `lmcache` 目录。包装脚本会校验 `l2_io.py` 等模块和 Python 3.12 的原生扩展；缺失时需补齐对应构建，不能仅用普通 LMCache 安装包替代。
 
 原 LMCache 缓存目录为 `/test/data_disk/case2-lmcache`，L1 配置为 220 GiB。若修改 server 的 5555 端口，需同步修改 vLLM 脚本中 `lmcache.mp.port`。
 
@@ -96,7 +91,7 @@ rm -rf /test/data_disk/case2-lmcache/*
 
 ```bash
 cd /workspaces/case4-dram220-n64-16k-c3-nr_workers16/lmcache
-bash start_lmcache_io_metrics.sh
+bash start_lmcache.sh
 ```
 
 等终端 A 显示 `LMCache ZMQ cache server is running on tcp://127.0.0.1:5555`（分配 220 GiB 可能超过一分钟）后，在终端 B 启动 vLLM，保持终端运行：
@@ -104,7 +99,7 @@ bash start_lmcache_io_metrics.sh
 ```bash
 export PATH="/test/venv/bin:$PATH"
 cd /workspaces/case4-dram220-n64-16k-c3-nr_workers16/lmcache
-bash start_lmcache_vllm_io_metrics.sh
+bash start_lmcache_vllm.sh
 ```
 
 在终端 C 检查 API。返回模型列表且包含 `deepseek-14b` 后再压测；如果未就绪，查看 A、B 终端的启动日志。

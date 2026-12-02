@@ -12,7 +12,7 @@ The commands use the Case 7 directory at `/workspaces/work_scripts-run/perf_test
 | --- | --- |
 | Python environment | Activate the environment before running the services and EvalScope. The 16K script and service launchers also reference `/test/venv/bin` directly. The three single-scenario scripts use the `evalscope` command on `PATH`. Update both the references and activation command if the environment moves. |
 | Model and API | Both vLLM launchers serve DeepSeek-R1-Distill-Qwen-14B as `deepseek-14b`. Match the tokenizer to that model. The default endpoint is `http://192.168.255.85:8000/v1/chat/completions`. Check `TEST_URL`, `MODEL`, and `TOKENIZER_PATH` in the 16K script and `url`, `model`, and `tokenizer_path` in the single-scenario scripts. |
-| LMCache launcher | Set `LMCACHE_ROOT` and `PYTHON_BIN` in both I/O metrics wrappers to the custom LMCache 0.5.3 source tree and its interpreter. The server wrapper checks the metrics module and the Python 3.12 native extension. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. |
+| LMCache launcher | Run `lmcache/start_lmcache.sh` for the server and `lmcache/start_lmcache_vllm.sh` for vLLM. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. |
 | LMCache cache | `lmcache/start_lmcache.sh` sets `--l1-size-gb 220`. The filesystem adapter uses 16 workers, Direct I/O, and persistence at `/test/data_disk/case7-lmcache`. |
 | YRCache | `yrcache/yrcache.yaml` sets `nr_workers: 16`, `max_cpu_memory_size: 125`, and `reserve_memory_size: 15`. The local disk cache uses Direct I/O at `/test/data_disk_1/case7-yrcache:100`. The shared storage cache is disabled. |
 
@@ -57,7 +57,7 @@ Start the LMCache server in terminal 1 and keep it running.
 ```bash
 source /test/venv/bin/activate
 cd /workspaces/work_scripts-run/perf_test/case7-tp2-dram220-ssd1-nr_workers16
-bash lmcache/start_lmcache_io_metrics.sh
+bash lmcache/start_lmcache.sh
 ```
 
 Once the LMCache ZMQ server is listening on `127.0.0.1:5555`, start vLLM in terminal 2.
@@ -65,7 +65,7 @@ Once the LMCache ZMQ server is listening on `127.0.0.1:5555`, start vLLM in term
 ```bash
 source /test/venv/bin/activate
 cd /workspaces/work_scripts-run/perf_test/case7-tp2-dram220-ssd1-nr_workers16
-PATH="/test/venv/bin:$PATH" bash lmcache/start_lmcache_vllm_io_metrics.sh
+PATH="/test/venv/bin:$PATH" bash lmcache/start_lmcache_vllm.sh
 ```
 
 Run section 1 once. Check the successful request counts and wait for the LMCache disk writes to finish. Identify the main processes for this benchmark instance.

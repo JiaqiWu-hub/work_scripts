@@ -18,12 +18,12 @@ Each prompt contains 64 complete chunks. At 192 KiB of KV per token for this mod
 
 ## Prepare
 
-The reference setup uses Python 3.12, vLLM 0.24.0, EvalScope 1.10.0, LMCache 0.5.3 with custom I/O metrics, and YRCache 1.9.0 (the Nov 30 engine log reports `a10a938-dirty`). The reference YRCache wheel has SHA-256 `1c05572b5882529e046795d44ede33e1cc78ab1860ff026214d357e0d65b418c`. Use the same model and tokenizer for both backends. Check these settings when moving to a different host.
+The reference setup uses Python 3.12, vLLM 0.24.0, EvalScope 1.10.0, LMCache 0.5.3, and YRCache 1.9.0 (the Nov 30 engine log reports `a10a938-dirty`). The reference YRCache wheel has SHA-256 `1c05572b5882529e046795d44ede33e1cc78ab1860ff026214d357e0d65b418c`. Use the same model and tokenizer for both backends. Check these settings when moving to a different host.
 
 | Item | Files and settings |
 | --- | --- |
 | Model and Python environment | Both vLLM launchers and `evalscope/n64-16k-c3-prestress_test.sh` contain host-specific paths. Match the model, tokenizer, `/test/venv`, and client endpoint. The commands below run on the inference host. |
-| LMCache dependencies | `LMCACHE_ROOT` in both `lmcache/*io_metrics.sh` wrappers points to the custom source tree and compiled Python 3.12 extension. Check the `numactl` executable, NUMA node, and disk directory in `lmcache/start_lmcache.sh`. Node 0 needs enough memory for L1. |
+| LMCache dependencies | Use the Python 3.12 environment where the custom LMCache build is installed. Check the `numactl` executable, NUMA node, and disk directory in `lmcache/start_lmcache.sh`. Node 0 needs enough memory for L1. |
 | YRCache local disk | Set `local_disks` in `yrcache/yrcache.yaml` to the dedicated cache directory. The `:100` suffix is a disk percentage. Check the effective path in the YRCache startup log. The workload uses a local, single-node backend. |
 
 ### Prepare the test directories
@@ -49,13 +49,13 @@ mountpoint -q /test/data_disk && mountpoint -q /test/data_disk_1 &&
 **1. Start the services.** Start LMCache in terminal A.
 
 ```bash
-bash lmcache/start_lmcache_io_metrics.sh
+bash lmcache/start_lmcache.sh
 ```
 
 Once terminal A reports that ZMQ is listening on port 5555, start vLLM in terminal B.
 
 ```bash
-bash lmcache/start_lmcache_vllm_io_metrics.sh
+bash lmcache/start_lmcache_vllm.sh
 ```
 
 **2. Fill the DRAM cache.** In terminal C, switch to the results directory and check that the model is ready.
