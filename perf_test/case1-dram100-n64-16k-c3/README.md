@@ -6,14 +6,14 @@ Compare LMCache and YRCache with a 100G DRAM cache on each backend. Send 64 requ
 
 ## Before you start
 
-The reference setup uses LMCache 0.5.3 (custom build with I/O metrics), YRCache 1.9.0, vLLM 0.24.0, EvalScope 1.10.0, Python 3.12 and DeepSeek-R1-Distill-Qwen-14B. Supply the model, software, GPU and a dedicated local cache disk. The examples assume a checkout at `/workspaces/work_scripts`. Adjust this path and the host-specific settings below.
+The reference setup uses LMCache 0.5.3, YRCache 1.9.0, vLLM 0.24.0, EvalScope 1.10.0, Python 3.12 and DeepSeek-R1-Distill-Qwen-14B. Supply the model, software, GPU and a dedicated local cache disk. The examples assume a checkout at `/workspaces/work_scripts`. Adjust this path and the host-specific settings below.
 
 | Setting | Where to check |
 | --- | --- |
 | Python environment | Replace `/mooncake_test/venv` in the LMCache launchers and activation commands. Run vLLM and EvalScope in the intended environment. |
 | Model and tokenizer | Match the model in both vLLM launchers to `TOKENIZER_PATH` in the EvalScope script. Match `--served-model-name` to `MODEL` (default `deepseek-14b`). |
 | API and GPU | Update `WARMUP_URL`, `PRESTRESS_URL`, `TEST_URL` and the readiness checks. The launchers use GPU 0, port 8000 and tensor parallel size 1. |
-| LMCache | In both metrics wrappers, set `LMCACHE_ROOT` to the custom source tree and `PYTHON_BIN` to its interpreter. The wrappers check the metrics modules and Python 3.12 native extension. In `lmcache/start_lmcache.sh`, check the numactl path, NUMA node and L2 adapter's disk path. Keep L1 at 100 GiB. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. Ensure the log and metrics directories are writable. |
+| LMCache | In `lmcache/start_lmcache.sh`, check the numactl path, NUMA node and L2 adapter's disk path. Keep L1 at 100 GiB. Match server port 5555 to `lmcache.mp.port` in the vLLM launcher. Ensure the log and metrics directories are writable. |
 | YRCache | In `yrcache/yrcache.yaml`, keep the CPU cache settings at 112 total and 12 reserved. Set `local_disk_cache_config.local_disks` for your disk. The suffix in `/mooncake_test/data_disk_1/qyj:100` specifies capacity. Enable local disk caching and disable shared storage caching. Create a writable `PROMETHEUS_MULTIPROC_DIR` for the launcher. |
 
 ## LMCache
@@ -29,7 +29,7 @@ rm -rf /mooncake_test/data_disk/lmcache/*
 
 ```bash
 cd /workspaces/work_scripts/perf_test/case1-dram100-n64-16k-c3/lmcache
-bash start_lmcache_io_metrics.sh
+bash start_lmcache.sh
 ```
 
 3. Start vLLM in terminal B. Keep it running.
@@ -37,7 +37,7 @@ bash start_lmcache_io_metrics.sh
 ```bash
 source /mooncake_test/venv/bin/activate
 cd /workspaces/work_scripts/perf_test/case1-dram100-n64-16k-c3/lmcache
-bash start_lmcache_vllm_io_metrics.sh
+bash start_lmcache_vllm.sh
 ```
 
 4. In terminal C, wait until the API lists `deepseek-14b`, then run the fill pass.

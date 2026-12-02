@@ -1,3 +1,9 @@
+set -euo pipefail
+
+unset PYTHONPATH
+unset LMCACHE_ROOT
+export PYTHONNOUSERSITE=1
+
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONHASHSEED=0
 export PYTHONUNBUFFERED=1
