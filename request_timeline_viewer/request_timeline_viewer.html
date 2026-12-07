@@ -1,0 +1,4510 @@
+<!doctype html>
+<!-- Offline request trace viewer. -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request Timeline Viewer</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #18212b;
+      --muted: #5f6b76;
+      --faint: #8a949e;
+      --line: #d9dedf;
+      --line-strong: #bfc8c9;
+      --paper: #f4f5f2;
+      --panel: #ffffff;
+      --panel-soft: #f8f9f7;
+      --dark: #18212b;
+      --orange: #d86413;
+      --orange-soft: #f9e1d0;
+      --teal: #0f766e;
+      --teal-soft: #d9efeb;
+      --blue: #2563a9;
+      --blue-soft: #dce9f7;
+      --red: #b42318;
+      --red-soft: #f8dcd8;
+      --yellow: #b77905;
+      --yellow-soft: #f8edc8;
+      --slate: #52606d;
+      --slate-soft: #e5eaed;
+      --shadow: 0 14px 34px rgba(24, 33, 43, 0.09);
+      --radius: 8px;
+      --label-width: 310px;
+      --row-height: 52px;
+      --axis-height: 42px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 300px),
+        var(--paper);
+      font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button,
+    select,
+    input[type="search"] {
+      border: 1px solid var(--line-strong);
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid rgba(37, 99, 169, 0.36);
+      outline-offset: 2px;
+    }
+
+    .app-header {
+      min-height: 68px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      color: #f7faf9;
+      background: var(--dark);
+      border-bottom: 3px solid var(--orange);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 7px;
+    }
+
+    .brand-mark svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: 0;
+    }
+
+    .brand-subtitle {
+      margin-top: 2px;
+      color: #b9c3c9;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .file-meta {
+      max-width: min(42vw, 520px);
+      overflow: hidden;
+      color: #c9d1d6;
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .button {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-weight: 600;
+      transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+    }
+
+    .button:hover {
+      border-color: #8f9b9f;
+      background: #f3f6f5;
+    }
+
+    .button:active {
+      transform: translateY(1px);
+    }
+
+    .button svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .button.primary {
+      color: #fff;
+      background: var(--orange);
+      border-color: var(--orange);
+      box-shadow: 0 5px 14px rgba(216, 100, 19, 0.28);
+    }
+
+    .button.primary:hover {
+      background: #bd5310;
+      border-color: #bd5310;
+    }
+
+    .button.quiet {
+      min-width: 34px;
+      padding: 0 8px;
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .button.quiet:hover {
+      background: #eef2f1;
+      border-color: var(--line);
+    }
+
+    .button.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+
+    main {
+      width: min(100%, 1840px);
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .empty-state {
+      min-height: calc(100vh - 114px);
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .drop-zone {
+      width: min(620px, 100%);
+      padding: 52px 34px;
+      text-align: center;
+      background:
+        linear-gradient(135deg, rgba(15, 118, 110, 0.04), rgba(216, 100, 19, 0.04)),
+        var(--panel);
+      border: 1.5px dashed #9daaaa;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .drop-zone.drag-over {
+      border-color: var(--orange);
+      background: var(--orange-soft);
+      transform: translateY(-2px);
+    }
+
+    .drop-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border-radius: 50%;
+    }
+
+    .drop-icon svg {
+      width: 27px;
+      height: 27px;
+    }
+
+    .drop-title {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 680;
+      letter-spacing: 0;
+    }
+
+    .drop-type {
+      margin: 7px 0 22px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .workspace[hidden],
+    .empty-state[hidden],
+    [hidden] {
+      display: none !important;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(148px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .summary-card {
+      min-width: 0;
+      padding: 13px 14px 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .summary-label {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .summary-value {
+      margin-top: 5px;
+      overflow: hidden;
+      font-size: 21px;
+      font-weight: 680;
+      letter-spacing: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .summary-value.small {
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .summary-note {
+      min-height: 16px;
+      margin-top: 3px;
+      overflow: hidden;
+      color: var(--faint);
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .notice {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      color: #713f05;
+      background: var(--yellow-soft);
+      border: 1px solid #e5cf87;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      padding: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-bottom: 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      min-width: 210px;
+      max-width: 520px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px 0 34px;
+      border-radius: 6px;
+    }
+
+    .search-input::placeholder {
+      color: #8c969e;
+    }
+
+    .select-input {
+      height: 36px;
+      padding: 0 30px 0 10px;
+      border-radius: 6px;
+      background-color: var(--panel);
+    }
+
+    .toggle {
+      height: 36px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .toggle input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: var(--teal);
+    }
+
+    .toolbar-spacer {
+      flex: 1 1 auto;
+    }
+
+    .zoom-control {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 5px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .zoom-control input[type="range"] {
+      width: 120px;
+      accent-color: var(--teal);
+    }
+
+    .zoom-label {
+      width: 48px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 15px;
+      padding: 10px 13px;
+      background: #fbfcfb;
+      border: 1px solid var(--line);
+      border-top: 1px solid #edf0ef;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .legend-swatch {
+      width: 16px;
+      height: 7px;
+      border-radius: 2px;
+      background: var(--slate);
+    }
+
+    .legend-marker {
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 7px solid var(--ink);
+    }
+
+    .legend-grid {
+      width: 1px;
+      height: 14px;
+      margin: 0 4px;
+      background: #55616b;
+      opacity: 0.58;
+    }
+
+    .timestamp-controls {
+      align-items: flex-start;
+      gap: 10px 14px;
+    }
+
+    .timestamp-controls-head {
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .timestamp-controls-title {
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .timestamp-actions {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .timestamp-actions .button {
+      min-height: 26px;
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+
+    .timestamp-options {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex: 1 1 680px;
+      flex-wrap: wrap;
+      gap: 7px 13px;
+    }
+
+    .timestamp-group {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px 14px;
+    }
+
+    .timestamp-group + .timestamp-group {
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+    }
+
+    .timestamp-group-title {
+      min-width: 132px;
+      padding-top: 2px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 650;
+      line-height: 18px;
+    }
+
+    .timestamp-group-options {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      flex: 1 1 520px;
+      flex-wrap: wrap;
+      gap: 7px 13px;
+    }
+
+    .timestamp-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .timestamp-option input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: var(--teal);
+    }
+
+    .timestamp-swatch {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      display: inline-grid;
+      place-items: center;
+      color: currentColor;
+      background: #fff;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-size: 10px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .chart-card {
+      overflow: hidden;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 0 0 var(--radius) var(--radius);
+      box-shadow: 0 8px 24px rgba(24, 33, 43, 0.055);
+    }
+
+    .chart-heading {
+      min-height: 42px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 670;
+    }
+
+    .chart-context {
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .navigator {
+      min-height: 78px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #f8faf9;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .navigator-caption {
+      width: 178px;
+      flex: 0 0 auto;
+    }
+
+    .navigator-title {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .window-readout {
+      margin-top: 4px;
+      color: var(--ink);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+
+    .navigator-canvas-wrap {
+      min-width: 180px;
+      flex: 1 1 auto;
+      overflow: hidden;
+      background: #eef2f1;
+      border: 1px solid #d4dcdb;
+      border-radius: 5px;
+    }
+
+    #navigatorCanvas {
+      display: block;
+      width: 100%;
+      height: 58px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .navigator .button {
+      flex: 0 0 auto;
+    }
+
+    .timeline-viewport {
+      max-height: min(68vh, 780px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: #fafbfa;
+      scrollbar-color: #a9b3b5 #eef1f0;
+      scrollbar-width: thin;
+    }
+
+    .timeline-content {
+      display: grid;
+      grid-template-columns: var(--label-width) minmax(140px, 1fr);
+      align-items: start;
+      min-width: 100%;
+      width: 100%;
+    }
+
+    .corner-head {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 8;
+      height: var(--axis-height);
+      padding: 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      background: #f2f4f2;
+      border-right: 1px solid var(--line-strong);
+      border-bottom: 1px solid var(--line-strong);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .visible-count {
+      color: var(--faint);
+      font-weight: 500;
+    }
+
+    .axis {
+      position: sticky;
+      top: 0;
+      z-index: 7;
+      height: var(--axis-height);
+      overflow: hidden;
+      background: #f2f4f2;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .tick-label {
+      position: absolute;
+      top: 12px;
+      color: #56636d;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      transform: translateX(-50%);
+    }
+
+    .tick-label.first {
+      transform: none;
+    }
+
+    .request-labels {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: var(--panel);
+      border-right: 1px solid var(--line-strong);
+    }
+
+    .request-label {
+      height: var(--row-height);
+      padding: 6px 10px 5px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-bottom: 1px solid #e7eae9;
+      cursor: pointer;
+      transition: background 100ms ease;
+    }
+
+    .request-label:nth-child(even) {
+      background: #fcfdfc;
+    }
+
+    .request-label:hover {
+      background: #eef4f2;
+    }
+
+    .request-index {
+      width: 28px;
+      flex: 0 0 auto;
+      color: var(--faint);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .request-label-main {
+      display: block;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .request-id {
+      display: block;
+      max-width: 100%;
+      overflow: hidden;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11.5px;
+      font-weight: 620;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .request-meta {
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: 10.5px;
+      white-space: nowrap;
+    }
+
+    .request-meta span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .request-meta .metric {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .request-meta .remote {
+      color: #9a5b06;
+    }
+
+    .details-button {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      color: var(--muted);
+      background: transparent;
+      border-color: transparent;
+      border-radius: 5px;
+    }
+
+    .details-button:hover {
+      color: var(--ink);
+      background: #e5ecea;
+      border-color: #d6dfdc;
+    }
+
+    .details-button svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .canvas-wrap {
+      min-width: 0;
+    }
+
+    #ganttCanvas {
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .tooltip {
+      position: fixed;
+      z-index: 50;
+      width: min(340px, calc(100vw - 24px));
+      padding: 10px 12px;
+      color: #f7faf9;
+      background: rgba(24, 33, 43, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .tooltip-title {
+      margin-bottom: 4px;
+      overflow: hidden;
+      color: #fff;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 11px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .tooltip-key {
+      color: #aeb9c0;
+    }
+
+    .tooltip-value {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    dialog {
+      width: min(760px, calc(100vw - 28px));
+      max-height: calc(100vh - 34px);
+      padding: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background: var(--panel);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 24px 70px rgba(15, 24, 32, 0.28);
+    }
+
+    dialog::backdrop {
+      background: rgba(20, 27, 32, 0.48);
+      backdrop-filter: blur(2px);
+    }
+
+    .dialog-head {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      color: #fff;
+      background: var(--dark);
+      border-bottom: 3px solid var(--teal);
+    }
+
+    .dialog-title {
+      margin: 0;
+      overflow: hidden;
+      font-family: "Cascadia Mono", "Consolas", monospace;
+      font-size: 14px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dialog-head .button.quiet {
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .dialog-head .button.quiet:hover {
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .dialog-body {
+      max-height: calc(100vh - 112px);
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .detail-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .detail-fact {
+      padding: 10px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .detail-fact-label {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .detail-fact-value {
+      margin-top: 4px;
+      overflow-wrap: anywhere;
+      font-size: 15px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-section {
+      margin-top: 16px;
+    }
+
+    .detail-section h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 680;
+    }
+
+    .detail-time-window {
+      padding: 10px;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .detail-time-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .detail-time-readout {
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-time-head .button {
+      min-height: 28px;
+      padding: 3px 8px;
+      font-size: 11px;
+    }
+
+    #requestDetailNavigator,
+    #requestDetailTimeline {
+      width: 100%;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+    }
+
+    #requestDetailNavigator {
+      height: 58px;
+      margin-bottom: 8px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    #requestDetailTimeline {
+      height: 112px;
+      cursor: default;
+      touch-action: none;
+    }
+
+    .detail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .detail-table th,
+    .detail-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e5e9e8;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .detail-table th {
+      width: 42%;
+      color: var(--muted);
+      font-weight: 550;
+    }
+
+    .detail-table td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-offset {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail-table tr:last-child th,
+    .detail-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .empty-filter {
+      padding: 34px 16px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .drag-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      place-items: center;
+      color: #fff;
+      background: rgba(18, 30, 35, 0.78);
+      pointer-events: none;
+    }
+
+    .drag-overlay.visible {
+      display: grid;
+    }
+
+    .drag-overlay-inner {
+      padding: 22px 30px;
+      border: 2px dashed rgba(255, 255, 255, 0.7);
+      border-radius: var(--radius);
+      font-size: 18px;
+      font-weight: 650;
+    }
+
+    @media (max-width: 1180px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, minmax(150px, 1fr));
+      }
+
+      .file-meta {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      :root {
+        --label-width: 224px;
+        --row-height: 56px;
+      }
+
+      .app-header,
+      main {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .brand-subtitle {
+        display: none;
+      }
+
+      .header-actions .button.primary {
+        width: 36px;
+        padding: 0;
+      }
+
+      .header-actions .button.primary span {
+        display: none;
+      }
+
+      main {
+        padding-top: 12px;
+        padding-bottom: 12px;
+      }
+
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(130px, 1fr));
+      }
+
+      .summary-value {
+        font-size: 18px;
+      }
+
+      .toolbar {
+        align-items: stretch;
+      }
+
+      .search-wrap {
+        flex-basis: 100%;
+        max-width: none;
+      }
+
+      .toolbar-spacer {
+        display: none;
+      }
+
+      .zoom-control {
+        order: 9;
+        flex: 1 1 100%;
+        justify-content: center;
+      }
+
+      .zoom-control input[type="range"] {
+        flex: 1 1 auto;
+        width: auto;
+      }
+
+      .chart-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .chart-title {
+        white-space: nowrap;
+      }
+
+      .chart-context {
+        width: 100%;
+      }
+
+      .navigator {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+
+      .navigator-caption {
+        width: auto;
+        flex: 1 1 auto;
+      }
+
+      .navigator-canvas-wrap {
+        order: 3;
+        flex: 1 1 100%;
+      }
+
+      .navigator .button {
+        min-height: 30px;
+      }
+
+      .tick-label {
+        font-size: 10px;
+      }
+
+      .detail-summary {
+        grid-template-columns: repeat(2, minmax(110px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6h16M4 12h10M4 18h13"></path>
+          <path d="M17 9v6l4-3-4-3Z"></path>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Request Timeline Viewer</h1>
+        <div class="brand-subtitle">请求生命周期、worker step 与外部 KV Connector 时间戳</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="file-meta" id="fileMeta">尚未导入日志</span>
+      <button class="button primary" id="openFileButton" type="button" title="导入 JSONL 或 JSON 文件">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"></path>
+          <path d="m7 8 5-5 5 5"></path>
+          <path d="M5 21h14"></path>
+        </svg>
+        <span>导入 JSONL</span>
+      </button>
+    </div>
+  </header>
+
+  <input id="fileInput" type="file" accept=".jsonl,.json,application/json,application/x-ndjson" hidden>
+
+  <main>
+    <section class="empty-state" id="emptyState">
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
+            <path d="M14 2v6h6"></path>
+            <path d="M8 15h8"></path>
+            <path d="M8 11h3"></path>
+          </svg>
+        </div>
+        <h2 class="drop-title">导入请求跟踪日志</h2>
+        <p class="drop-type">JSONL / JSON</p>
+        <button class="button primary" id="emptyImportButton" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path>
+            <path d="m7 8 5-5 5 5"></path>
+            <path d="M5 21h14"></path>
+          </svg>
+          <span>选择文件</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" hidden>
+      <div class="summary-grid">
+        <article class="summary-card">
+          <div class="summary-label">请求数</div>
+          <div class="summary-value" id="summaryRequests">-</div>
+          <div class="summary-note" id="summaryRequestsNote">-</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">跟踪跨度</div>
+          <div class="summary-value" id="summarySpan">-</div>
+          <div class="summary-note" id="summarySpanNote">-</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">TTFT 中位数</div>
+          <div class="summary-value" id="summaryTtftMedian">-</div>
+          <div class="summary-note">请求到达至首 token</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">TTFT P95</div>
+          <div class="summary-value" id="summaryTtftP95">-</div>
+          <div class="summary-note">请求到达至首 token</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">生命周期 P95</div>
+          <div class="summary-value" id="summaryLifeP95">-</div>
+          <div class="summary-note">请求到达至完成</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Token 总数</div>
+          <div class="summary-value small" id="summaryTokens">-</div>
+          <div class="summary-note" id="summaryTokensNote">Prompt / Output</div>
+        </article>
+      </div>
+
+      <div class="notice" id="parseNotice" hidden></div>
+
+      <div class="toolbar">
+        <label class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input class="search-input" id="searchInput" type="search" autocomplete="off" placeholder="搜索 request ID、状态">
+        </label>
+        <select class="select-input" id="sortSelect" aria-label="排序方式">
+          <option value="arrival">按到达顺序</option>
+          <option value="life-desc">按生命周期降序</option>
+          <option value="ttft-desc">按 TTFT 降序</option>
+          <option value="prompt-desc">按 prompt token 降序</option>
+        </select>
+        <div class="toolbar-spacer"></div>
+        <div class="zoom-control">
+          <button class="button quiet icon-only" id="zoomOutButton" type="button" title="缩小时间轴" aria-label="缩小时间轴">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M5 12h14"></path>
+            </svg>
+          </button>
+          <input id="zoomSlider" type="range" min="100" max="102400" step="10" value="100" aria-label="时间轴缩放">
+          <button class="button quiet icon-only" id="zoomInButton" type="button" title="放大时间轴" aria-label="放大时间轴">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"></path>
+            </svg>
+          </button>
+          <span class="zoom-label" id="zoomLabel">1x</span>
+        </div>
+      </div>
+
+      <div class="legend timestamp-controls" aria-label="时间戳显示选项">
+        <div class="timestamp-controls-head">
+          <span class="timestamp-controls-title">显示时间戳</span>
+          <span class="timestamp-actions">
+            <button class="button quiet" id="selectAllTimestampsButton" type="button">全选</button>
+            <button class="button quiet" id="clearTimestampsButton" type="button">清空</button>
+          </span>
+        </div>
+        <div class="timestamp-options" id="timestampOptions"></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-heading">
+          <h2 class="chart-title">请求时间戳</h2>
+          <div class="chart-context" id="chartContext">首个请求到达时间记为 0</div>
+        </div>
+        <div class="navigator">
+          <div class="navigator-caption">
+            <div class="navigator-title">时间窗口</div>
+            <div class="window-readout" id="windowReadout">全部</div>
+          </div>
+          <div class="navigator-canvas-wrap">
+            <canvas id="navigatorCanvas" title="拖动框选时间窗口；拖动橙色窗口可左右平移" aria-label="拖动框选或平移请求时间窗口"></canvas>
+          </div>
+          <button class="button" id="resetWindowButton" type="button" title="显示全部时间">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+              <path d="M3 4v5h5"></path>
+            </svg>
+            <span>全部</span>
+          </button>
+        </div>
+        <div class="timeline-viewport" id="timelineViewport">
+          <div class="timeline-content" id="timelineContent">
+            <div class="corner-head">
+              <span>请求</span>
+              <span class="visible-count" id="visibleCount">0</span>
+            </div>
+            <div class="axis" id="axis"></div>
+            <div class="request-labels" id="requestLabels"></div>
+            <div class="canvas-wrap">
+              <canvas id="ganttCanvas" role="img" aria-label="请求时间戳时间线"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drag-overlay" id="dragOverlay">
+    <div class="drag-overlay-inner">释放以导入日志</div>
+  </div>
+
+  <div class="tooltip" id="tooltip" hidden></div>
+
+  <dialog id="detailsDialog">
+    <div class="dialog-head">
+      <h2 class="dialog-title" id="detailTitle">请求详情</h2>
+      <button class="button quiet icon-only" id="closeDialogButton" type="button" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="detailBody"></div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TIMESTAMP_MARKER_GROUPS = {
+        requestWorkerStep: {
+          label: "请求与 Worker Step",
+          color: "#1d4ed8"
+        },
+        schedulerInterface: {
+          label: "Scheduler 接口",
+          color: "#c2410c"
+        },
+        workerInterface: {
+          label: "Worker 接口",
+          color: "#047857"
+        }
+      };
+
+      const BASE_TIMESTAMP_DEFINITIONS = [
+        { key: "arrival", label: "请求到达", scope: "request" },
+        { key: "frontend_started", label: "预处理开始", scope: "request" },
+        { key: "queued", label: "进入队列", scope: "request" },
+        { key: "scheduled", label: "首次调度", scope: "request" },
+        { key: "worker_started", label: "Worker 开始", scope: "worker" },
+        { key: "compute_started", label: "计算开始", scope: "worker" },
+        { key: "forward_started", label: "Forward 开始", scope: "worker" },
+        { key: "forward_ended", label: "Forward 结束", scope: "worker" },
+        { key: "sampling_started", label: "Sampling 开始", scope: "worker" },
+        { key: "compute_ended", label: "计算结束", scope: "worker" },
+        { key: "worker_ended", label: "Worker 结束", scope: "worker" },
+        { key: "first_token", label: "首 token", scope: "request" },
+        { key: "finished", label: "请求完成", scope: "request" }
+      ].map((definition, index) => ({
+        ...definition,
+        markerGroup: "requestWorkerStep",
+        markerColor: TIMESTAMP_MARKER_GROUPS.requestWorkerStep.color,
+        markerNumber: index + 1
+      }));
+
+      const BASE_TIMESTAMP_DEFINITION_BY_KEY = new Map(
+        BASE_TIMESTAMP_DEFINITIONS.map((definition, order) => [
+          definition.key,
+          { ...definition, order }
+        ])
+      );
+      const REQUEST_SCOPE_TIMESTAMP_KEYS = new Set([
+        "arrival",
+        "frontend_started",
+        "queued",
+        "scheduled",
+        "first_token",
+        "finished"
+      ]);
+      const DEFAULT_VISIBLE_TIMESTAMP_KEYS = Object.freeze([
+        "arrival",
+        "first_token",
+        "finished"
+      ]);
+
+      const CONNECTOR_INTERFACE_ORDER = [
+        "on_new_request",
+        "get_num_new_matched_tokens",
+        "update_state_after_alloc",
+        "build_connector_meta",
+        "request_finished",
+        "handle_preemptions",
+        "bind_connector_metadata",
+        "start_load_kv",
+        "wait_for_save",
+        "get_finished",
+        "get_block_ids_with_load_errors",
+        "get_kv_connector_stats",
+        "get_kv_cache_events",
+        "build_connector_worker_meta",
+        "clear_connector_metadata"
+      ];
+      const RETRIEVE_TRIGGER_TIMESTAMP_SUFFIX = ":retrieve-trigger";
+      const RETRIEVE_NOT_TRIGGERED_TIMESTAMP_SUFFIX = ":retrieve-not-triggered";
+      const RETRIEVE_COMPLETION_TIMESTAMP_SUFFIX = ":retrieve-completed";
+      const RETRIEVE_UNCOMPLETED_TIMESTAMP_SUFFIX = ":retrieve-uncompleted";
+      const PREFETCH_TRIGGER_TIMESTAMP_SUFFIX = ":prefetch-trigger";
+      const PREFETCH_COMPLETION_TIMESTAMP_SUFFIX = ":prefetch-completed";
+
+      const state = {
+        records: [],
+        filtered: [],
+        t0: 0,
+        tEnd: 0,
+        viewStart: 0,
+        viewEnd: 0,
+        brush: null,
+        fileName: "",
+        zoom: 1,
+        rowHeight: 52,
+        labelWidth: 310,
+        axisHeight: 42,
+        sort: "arrival",
+        query: "",
+        timestampDefinitions: [...BASE_TIMESTAMP_DEFINITIONS],
+        connectorTimestampDefinitions: [],
+        timestampDefinitionByKey: new Map(BASE_TIMESTAMP_DEFINITION_BY_KEY),
+        visibleTimestampKeys: new Set(DEFAULT_VISIBLE_TIMESTAMP_KEYS),
+        timestampEventCache: new WeakMap(),
+        requestLevelTimestampEventCache: new WeakMap(),
+        timestampLabelWidthCache: new Map(),
+        timestampSelectionVersion: 0,
+        navigatorCache: null,
+        connectorCallsByRequestId: new Map(),
+        hitboxes: new Map(),
+        filteredInfo: [],
+        requestDetailWindow: null,
+        canvasBrush: null,
+        suppressCanvasClick: false
+      };
+      let viewPreviewFrame = null;
+      let canvasBrushFrame = null;
+
+      function normalizedConnectorScope(scope) {
+        const normalized = String(scope || "scheduler").toLowerCase();
+        return normalized === "worker" ? "worker" : normalized === "scheduler" ? "scheduler" : "connector";
+      }
+
+      function connectorScopeLabel(scope) {
+        const normalized = normalizedConnectorScope(scope);
+        if (normalized === "scheduler") {
+          return "Scheduler";
+        }
+        if (normalized === "worker") {
+          return "Worker";
+        }
+        return "Connector";
+      }
+
+      function connectorTimestampKey(scope, interfaceName) {
+        return `connector:${normalizedConnectorScope(scope)}:${interfaceName}`;
+      }
+
+      function connectorCallRetrieveRequestIds(call) {
+        return Array.isArray(call.retrieve_request_ids)
+          ? call.retrieve_request_ids.map(String)
+          : [];
+      }
+
+      function connectorCallCompletedRetrieveRequestIds(call) {
+        return Array.isArray(call.retrieve_completed_request_ids)
+          ? call.retrieve_completed_request_ids.map(String)
+          : [];
+      }
+
+      function connectorCallPrefetchTriggerRequestIds(call) {
+        return Array.isArray(call.prefetch_trigger_request_ids)
+          ? call.prefetch_trigger_request_ids.map(String)
+          : [];
+      }
+
+      function connectorCallCompletedPrefetchRequestIds(call) {
+        return Array.isArray(call.prefetch_completed_request_ids)
+          ? call.prefetch_completed_request_ids.map(String)
+          : [];
+      }
+
+      function connectorInterfaceIsSynthetic(interfaceName) {
+        return interfaceName === "retrieve_submit";
+      }
+
+      function connectorInterfaceTriggersRetrieve(interfaceName) {
+        return interfaceName === "start_load_kv";
+      }
+
+      function connectorInterfaceCompletesRetrieve(interfaceName) {
+        return interfaceName === "get_finished";
+      }
+
+      function connectorInterfaceTracksPrefetch(interfaceName) {
+        return interfaceName === "get_num_new_matched_tokens";
+      }
+
+      function connectorCallTriggersRetrieveForRequest(call, requestId) {
+        return connectorInterfaceTriggersRetrieve(String(call.interface || ""))
+          && connectorCallRetrieveRequestIds(call).includes(String(requestId));
+      }
+
+      function connectorCallCompletesRetrieveForRequest(call, requestId) {
+        return connectorInterfaceCompletesRetrieve(String(call.interface || ""))
+          && connectorCallCompletedRetrieveRequestIds(call).includes(
+            String(requestId)
+          );
+      }
+
+      function connectorCallTriggersPrefetchForRequest(call, requestId) {
+        return connectorInterfaceTracksPrefetch(String(call.interface || ""))
+          && connectorCallPrefetchTriggerRequestIds(call).includes(
+            String(requestId)
+          );
+      }
+
+      function connectorCallCompletesPrefetchForRequest(call, requestId) {
+        return connectorInterfaceTracksPrefetch(String(call.interface || ""))
+          && connectorCallCompletedPrefetchRequestIds(call).includes(
+            String(requestId)
+          );
+      }
+
+      function connectorCallIdentity(call) {
+        const retrieveRequestIds = connectorCallRetrieveRequestIds(call)
+          .slice()
+          .sort();
+        const completedRetrieveRequestIds =
+          connectorCallCompletedRetrieveRequestIds(call).slice().sort();
+        const prefetchTriggerRequestIds =
+          connectorCallPrefetchTriggerRequestIds(call).slice().sort();
+        const completedPrefetchRequestIds =
+          connectorCallCompletedPrefetchRequestIds(call).slice().sort();
+        return [
+          normalizedConnectorScope(call.scope),
+          String(call.interface || ""),
+          String(call.call_index ?? ""),
+          String(call.started_wall_s ?? ""),
+          String(call.ended_wall_s ?? ""),
+          retrieveRequestIds.join(","),
+          completedRetrieveRequestIds.join(","),
+          prefetchTriggerRequestIds.join(","),
+          completedPrefetchRequestIds.join(",")
+        ].join("|");
+      }
+
+      function connectorCallDurationSeconds(call) {
+        if (finiteNumber(call.duration_ms)) {
+          return Math.max(0, call.duration_ms / 1000);
+        }
+        if (finiteNumber(call.duration_s)) {
+          return Math.max(0, call.duration_s);
+        }
+        if (
+          finiteNumber(call.started_wall_s)
+          && finiteNumber(call.ended_wall_s)
+        ) {
+          return Math.max(0, call.ended_wall_s - call.started_wall_s);
+        }
+        return null;
+      }
+
+      function normalizeLegacyRetrieveTriggers(records) {
+        const allCalls = records.flatMap((request) =>
+          (request.connectorCalls || []).map((call) => ({ call }))
+        );
+        const startLoadCalls = allCalls.filter(
+          ({ call }) =>
+            String(call.interface || "") === "start_load_kv"
+            && normalizedConnectorScope(call.scope) === "worker"
+        );
+        const mergedRequestIdsByCall = new Map();
+
+        allCalls.forEach(({ call }) => {
+          if (!connectorInterfaceIsSynthetic(String(call.interface || ""))) {
+            return;
+          }
+          connectorCallRetrieveRequestIds(call).forEach((requestId) => {
+            const alreadyExplicit = startLoadCalls.some(
+              ({ call: startLoadCall }) =>
+                connectorCallRetrieveRequestIds(startLoadCall).includes(requestId)
+                && (startLoadCall.request_ids || [])
+                  .map(String)
+                  .includes(String(requestId))
+            );
+            if (alreadyExplicit) {
+              return;
+            }
+            const candidate = startLoadCalls
+              .filter(
+                ({ call: startLoadCall }) =>
+                  startLoadCall.started_wall_s >= call.started_wall_s
+                  && (startLoadCall.request_ids || [])
+                    .map(String)
+                    .includes(String(requestId))
+              )
+              .sort(
+                (left, right) =>
+                  left.call.started_wall_s - right.call.started_wall_s
+              )[0];
+            if (!candidate) {
+              return;
+            }
+            const identity = connectorCallIdentity(candidate.call);
+            if (!mergedRequestIdsByCall.has(identity)) {
+              mergedRequestIdsByCall.set(identity, new Set());
+            }
+            mergedRequestIdsByCall.get(identity).add(requestId);
+          });
+        });
+
+        allCalls.forEach(({ call }) => {
+          const requestIds = mergedRequestIdsByCall.get(
+            connectorCallIdentity(call)
+          );
+          if (!requestIds) {
+            return;
+          }
+          call.retrieve_request_ids = [
+            ...new Set([
+              ...connectorCallRetrieveRequestIds(call),
+              ...requestIds
+            ])
+          ];
+        });
+
+        records.forEach((request) => {
+          request.connectorCalls = (request.connectorCalls || []).filter(
+            (call) =>
+              !connectorInterfaceIsSynthetic(String(call.interface || ""))
+          );
+        });
+      }
+
+      function updateConnectorCallRequestIndex(records) {
+        const callsByRequestId = new Map();
+        records.forEach((request) => {
+          (request.connectorCalls || []).forEach((call) => {
+            const relatedRequestIds = new Set([
+              ...connectorCallRetrieveRequestIds(call),
+              ...connectorCallCompletedRetrieveRequestIds(call),
+              ...connectorCallPrefetchTriggerRequestIds(call),
+              ...connectorCallCompletedPrefetchRequestIds(call),
+              ...(Array.isArray(call.request_ids)
+                ? call.request_ids.map(String)
+                : [])
+            ]);
+            relatedRequestIds.forEach((requestId) => {
+              if (!callsByRequestId.has(requestId)) {
+                callsByRequestId.set(requestId, []);
+              }
+              callsByRequestId.get(requestId).push({
+                call,
+                ownerRequestId: request.requestId
+              });
+            });
+          });
+        });
+        state.connectorCallsByRequestId = callsByRequestId;
+      }
+
+      function connectorCallsForRequest(request) {
+        const candidates = [
+          ...(request.connectorCalls || [])
+            .filter(
+              (call) =>
+                !connectorInterfaceIsSynthetic(String(call.interface || ""))
+            )
+            .map((call) => ({
+              call,
+              ownerRequestId: request.requestId
+            })),
+          ...(state.connectorCallsByRequestId.get(
+            String(request.requestId)
+          ) || []).filter(
+            ({ call }) =>
+              !connectorInterfaceIsSynthetic(String(call.interface || ""))
+          )
+        ];
+        const uniqueCandidates = new Map();
+        candidates.forEach((candidate) => {
+          const identity = connectorCallIdentity(candidate.call);
+          if (!uniqueCandidates.has(identity)) {
+            uniqueCandidates.set(identity, candidate);
+          }
+        });
+        return [...uniqueCandidates.values()].sort(
+          (left, right) =>
+            left.call.started_wall_s - right.call.started_wall_s
+        );
+      }
+
+      function updateConnectorTimestampDefinitions(records) {
+        const calls = records.flatMap((request) => request.connectorCalls || []);
+        const uniqueCalls = new Map();
+        calls.forEach((call) => {
+          const interfaceName = String(call.interface || "unknown");
+          if (connectorInterfaceIsSynthetic(interfaceName)) {
+            return;
+          }
+          const scope = normalizedConnectorScope(call.scope);
+          const key = connectorTimestampKey(scope, interfaceName);
+          const isRetrieveTriggerInterface =
+            connectorInterfaceTriggersRetrieve(interfaceName);
+          const isRetrieveCompletionInterface =
+            connectorInterfaceCompletesRetrieve(interfaceName);
+          if (isRetrieveTriggerInterface) {
+            [
+              {
+                key: `${key}${RETRIEVE_TRIGGER_TIMESTAMP_SUFFIX}`,
+                eventKind: "retrieve_trigger"
+              },
+              {
+                key: `${key}${RETRIEVE_NOT_TRIGGERED_TIMESTAMP_SUFFIX}`,
+                eventKind: "retrieve_not_triggered"
+              }
+            ].forEach((definition) => {
+              if (!uniqueCalls.has(definition.key)) {
+                uniqueCalls.set(definition.key, {
+                  key: definition.key,
+                  scope,
+                  interfaceName,
+                  eventKind: definition.eventKind
+                });
+              }
+            });
+          } else if (isRetrieveCompletionInterface) {
+            [
+              {
+                key: `${key}${RETRIEVE_COMPLETION_TIMESTAMP_SUFFIX}`,
+                eventKind: "retrieve_completed"
+              },
+              {
+                key: `${key}${RETRIEVE_UNCOMPLETED_TIMESTAMP_SUFFIX}`,
+                eventKind: "retrieve_uncompleted"
+              }
+            ].forEach((definition) => {
+              if (!uniqueCalls.has(definition.key)) {
+                uniqueCalls.set(definition.key, {
+                  key: definition.key,
+                  scope,
+                  interfaceName,
+                  eventKind: definition.eventKind
+                });
+              }
+            });
+          } else if (!uniqueCalls.has(key)) {
+            uniqueCalls.set(key, {
+              key,
+              scope,
+              interfaceName,
+              eventKind: "call"
+            });
+          }
+          if (
+            connectorInterfaceTracksPrefetch(interfaceName)
+            && connectorCallPrefetchTriggerRequestIds(call).length
+          ) {
+            const prefetchTriggerKey =
+              `${key}${PREFETCH_TRIGGER_TIMESTAMP_SUFFIX}`;
+            if (!uniqueCalls.has(prefetchTriggerKey)) {
+              uniqueCalls.set(prefetchTriggerKey, {
+                key: prefetchTriggerKey,
+                scope,
+                interfaceName,
+                eventKind: "prefetch_trigger"
+              });
+            }
+          }
+          if (
+            connectorInterfaceTracksPrefetch(interfaceName)
+            && connectorCallCompletedPrefetchRequestIds(call).length
+          ) {
+            const prefetchCompletionKey =
+              `${key}${PREFETCH_COMPLETION_TIMESTAMP_SUFFIX}`;
+            if (!uniqueCalls.has(prefetchCompletionKey)) {
+              uniqueCalls.set(prefetchCompletionKey, {
+                key: prefetchCompletionKey,
+                scope,
+                interfaceName,
+                eventKind: "prefetch_completed"
+              });
+            }
+          }
+        });
+
+        const interfaceOrder = new Map(
+          CONNECTOR_INTERFACE_ORDER.map((interfaceName, order) => [interfaceName, order])
+        );
+        const scopeOrder = new Map([["scheduler", 0], ["worker", 1], ["connector", 2]]);
+        const sortedCalls = [...uniqueCalls.values()].sort((left, right) => {
+          const scopeDifference = scopeOrder.get(left.scope) - scopeOrder.get(right.scope);
+          if (scopeDifference !== 0) {
+            return scopeDifference;
+          }
+          const leftOrder = interfaceOrder.has(left.interfaceName)
+            ? interfaceOrder.get(left.interfaceName)
+            : CONNECTOR_INTERFACE_ORDER.length;
+          const rightOrder = interfaceOrder.has(right.interfaceName)
+            ? interfaceOrder.get(right.interfaceName)
+            : CONNECTOR_INTERFACE_ORDER.length;
+          return leftOrder - rightOrder || left.interfaceName.localeCompare(right.interfaceName);
+        });
+
+        const nextMarkerNumbers = {
+          schedulerInterface: 0,
+          workerInterface: 0
+        };
+        state.connectorTimestampDefinitions = sortedCalls.map((call) => {
+          const triggersRetrieve = call.eventKind === "retrieve_trigger";
+          const doesNotTriggerRetrieve =
+            call.eventKind === "retrieve_not_triggered";
+          const completesRetrieve = call.eventKind === "retrieve_completed";
+          const doesNotCompleteRetrieve =
+            call.eventKind === "retrieve_uncompleted";
+          const triggersPrefetch = call.eventKind === "prefetch_trigger";
+          const completesPrefetch = call.eventKind === "prefetch_completed";
+          const retrieveTriggerSuffix = triggersRetrieve
+            ? "（触发 RETRIEVE）"
+            : "";
+          const retrieveNotTriggeredSuffix = doesNotTriggerRetrieve
+            ? "（未触发 RETRIEVE）"
+            : "";
+          const retrieveCompletionSuffix = completesRetrieve
+            ? "（感知 RETRIEVE 完成）"
+            : "";
+          const retrieveUncompletedSuffix = doesNotCompleteRetrieve
+            ? "（RETRIEVE 未完成）"
+            : "";
+          const prefetchTriggerSuffix = triggersPrefetch
+            ? "（触发 prefetch）"
+            : "";
+          const prefetchCompletionSuffix = completesPrefetch
+            ? "（感知 prefetch 完成）"
+            : "";
+          const markerGroup =
+            normalizedConnectorScope(call.scope) === "scheduler"
+              ? "schedulerInterface"
+              : "workerInterface";
+          nextMarkerNumbers[markerGroup] += 1;
+          return {
+            key: call.key,
+            label: `${connectorScopeLabel(call.scope)} · ${call.interfaceName}${retrieveTriggerSuffix}${retrieveNotTriggeredSuffix}${retrieveCompletionSuffix}${retrieveUncompletedSuffix}${prefetchTriggerSuffix}${prefetchCompletionSuffix}`,
+            markerGroup,
+            markerColor: TIMESTAMP_MARKER_GROUPS[markerGroup].color,
+            markerNumber: nextMarkerNumbers[markerGroup],
+            scope: "connector",
+            connectorScope: call.scope,
+            interfaceName: call.interfaceName,
+            eventKind: call.eventKind
+          };
+        });
+        state.timestampDefinitions = [
+          ...BASE_TIMESTAMP_DEFINITIONS,
+          ...state.connectorTimestampDefinitions
+        ];
+        state.timestampDefinitionByKey = new Map(
+          state.timestampDefinitions.map((definition, order) => [
+            definition.key,
+            { ...definition, order }
+          ])
+        );
+        state.timestampEventCache = new WeakMap();
+        state.requestLevelTimestampEventCache = new WeakMap();
+        state.timestampLabelWidthCache = new Map();
+        state.timestampSelectionVersion += 1;
+        state.navigatorCache = null;
+        state.visibleTimestampKeys = new Set(DEFAULT_VISIBLE_TIMESTAMP_KEYS);
+        renderTimestampControls();
+      }
+
+      const elements = {
+        emptyState: document.getElementById("emptyState"),
+        workspace: document.getElementById("workspace"),
+        fileInput: document.getElementById("fileInput"),
+        openFileButton: document.getElementById("openFileButton"),
+        emptyImportButton: document.getElementById("emptyImportButton"),
+        dropZone: document.getElementById("dropZone"),
+        fileMeta: document.getElementById("fileMeta"),
+        parseNotice: document.getElementById("parseNotice"),
+        searchInput: document.getElementById("searchInput"),
+        sortSelect: document.getElementById("sortSelect"),
+        timestampOptions: document.getElementById("timestampOptions"),
+        selectAllTimestampsButton: document.getElementById("selectAllTimestampsButton"),
+        clearTimestampsButton: document.getElementById("clearTimestampsButton"),
+        zoomSlider: document.getElementById("zoomSlider"),
+        zoomLabel: document.getElementById("zoomLabel"),
+        zoomOutButton: document.getElementById("zoomOutButton"),
+        zoomInButton: document.getElementById("zoomInButton"),
+        timelineViewport: document.getElementById("timelineViewport"),
+        timelineContent: document.getElementById("timelineContent"),
+        axis: document.getElementById("axis"),
+        navigatorCanvas: document.getElementById("navigatorCanvas"),
+        windowReadout: document.getElementById("windowReadout"),
+        resetWindowButton: document.getElementById("resetWindowButton"),
+        requestLabels: document.getElementById("requestLabels"),
+        canvas: document.getElementById("ganttCanvas"),
+        tooltip: document.getElementById("tooltip"),
+        visibleCount: document.getElementById("visibleCount"),
+        chartContext: document.getElementById("chartContext"),
+        dragOverlay: document.getElementById("dragOverlay"),
+        summaryRequests: document.getElementById("summaryRequests"),
+        summaryRequestsNote: document.getElementById("summaryRequestsNote"),
+        summarySpan: document.getElementById("summarySpan"),
+        summarySpanNote: document.getElementById("summarySpanNote"),
+        summaryTtftMedian: document.getElementById("summaryTtftMedian"),
+        summaryTtftP95: document.getElementById("summaryTtftP95"),
+        summaryLifeP95: document.getElementById("summaryLifeP95"),
+        summaryTokens: document.getElementById("summaryTokens"),
+        summaryTokensNote: document.getElementById("summaryTokensNote"),
+        detailsDialog: document.getElementById("detailsDialog"),
+        detailTitle: document.getElementById("detailTitle"),
+        detailBody: document.getElementById("detailBody"),
+        closeDialogButton: document.getElementById("closeDialogButton")
+      };
+
+      function escapeHtml(value) {
+        return String(value ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#039;");
+      }
+
+      function finiteNumber(value) {
+        return typeof value === "number" && Number.isFinite(value);
+      }
+
+      function secondsBetween(start, end) {
+        return finiteNumber(start) && finiteNumber(end) ? end - start : 0;
+      }
+
+      function formatMs(value) {
+        if (!finiteNumber(value)) {
+          return "-";
+        }
+        if (Math.abs(value) < 1) {
+          return `${(value * 1000).toFixed(1)} us`;
+        }
+        if (Math.abs(value) < 1000) {
+          return `${value.toFixed(value < 10 ? 3 : 1)} ms`;
+        }
+        return `${(value / 1000).toFixed(3)} s`;
+      }
+
+      function formatSeconds(value) {
+        if (!finiteNumber(value)) {
+          return "-";
+        }
+        if (Math.abs(value) < 1) {
+          return `${(value * 1000).toFixed(1)} ms`;
+        }
+        return `${value.toFixed(3)} s`;
+      }
+
+      function formatSignedSeconds(value) {
+        if (!finiteNumber(value)) {
+          return "-";
+        }
+        return value < 0 ? formatSeconds(value) : `+${formatSeconds(value)}`;
+      }
+
+      function formatInteger(value) {
+        return finiteNumber(value) ? Math.round(value).toLocaleString("zh-CN") : "-";
+      }
+
+      function formatAbsolute(seconds) {
+        if (!finiteNumber(seconds)) {
+          return "-";
+        }
+        const date = new Date(seconds * 1000);
+        return date.toLocaleString("zh-CN", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          fractionalSecondDigits: 3,
+          hour12: false
+        });
+      }
+
+      function percentile(values, p) {
+        const sorted = values.filter(finiteNumber).slice().sort((a, b) => a - b);
+        if (!sorted.length) {
+          return NaN;
+        }
+        const position = (sorted.length - 1) * p;
+        const lower = Math.floor(position);
+        const upper = Math.ceil(position);
+        if (lower === upper) {
+          return sorted[lower];
+        }
+        return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+      }
+
+      function median(values) {
+        return percentile(values, 0.5);
+      }
+
+      function shortenId(value, maxLength = 36) {
+        const text = String(value || "unknown");
+        return text.length > maxLength ? `${text.slice(0, maxLength - 1)}…` : text;
+      }
+
+      function normalizeRecord(raw, lineNumber) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+          throw new Error("记录不是 JSON 对象");
+        }
+
+        const timestamps = raw.timestamps_ms || raw.timestamps || {};
+        const durations = raw.durations_ms || {};
+        const wallSeconds = (milliseconds, seconds) => {
+          if (finiteNumber(milliseconds)) {
+            return milliseconds / 1000;
+          }
+          return finiteNumber(seconds) ? seconds : null;
+        };
+        const frontendSeconds = finiteNumber(durations.frontend_preprocess)
+          ? durations.frontend_preprocess / 1000
+          : 0;
+        let arrival = wallSeconds(timestamps.arrival_wall, timestamps.arrival_wall_s);
+
+        const queuedAt = wallSeconds(timestamps.queued_wall, timestamps.queued_wall_s);
+        const frontendStartedAt = wallSeconds(
+          timestamps.frontend_started_wall,
+          timestamps.frontend_started_wall_s
+        );
+        if (!finiteNumber(arrival) && finiteNumber(queuedAt)) {
+          arrival = queuedAt - frontendSeconds;
+        }
+        if (!finiteNumber(arrival)) {
+          throw new Error("缺少 wall-clock 到达时间");
+        }
+
+        const workerSteps = Array.isArray(raw.worker_steps)
+          ? raw.worker_steps
+            .filter((step) => step && typeof step === "object")
+            .map((step) => ({
+              ...step,
+              worker_started_wall_s: wallSeconds(
+                step.worker_started_wall_ms,
+                step.worker_started_wall_s
+              ),
+              forward_started_wall_s: wallSeconds(
+                step.forward_started_wall_ms,
+                step.forward_started_wall_s
+              ),
+              forward_ended_wall_s: wallSeconds(
+                step.forward_ended_wall_ms,
+                step.forward_ended_wall_s
+              ),
+              sampling_started_wall_s: wallSeconds(
+                step.sampling_started_wall_ms,
+                step.sampling_started_wall_s
+              ),
+              compute_started_wall_s: wallSeconds(
+                step.compute_started_wall_ms,
+                step.compute_started_wall_s
+              ),
+              compute_ended_wall_s: wallSeconds(
+                step.compute_ended_wall_ms,
+                step.compute_ended_wall_s
+              ),
+              worker_ended_wall_s: wallSeconds(
+                step.worker_ended_wall_ms,
+                step.worker_ended_wall_s
+              )
+            }))
+          : [];
+        const queueIntervals = Array.isArray(raw.queue_wait_intervals)
+          ? raw.queue_wait_intervals
+            .filter((interval) => interval && typeof interval === "object")
+            .map((interval) => ({
+              ...interval,
+              started_wall_s: wallSeconds(
+                interval.started_wall_ms,
+                interval.started_wall_s
+              ),
+              ended_wall_s: wallSeconds(
+                interval.ended_wall_ms,
+                interval.ended_wall_s
+              )
+            }))
+          : [];
+        const scheduleEvents = Array.isArray(raw.schedule_events)
+          ? raw.schedule_events
+            .filter((event) => event && typeof event === "object")
+            .map((event) => ({
+              ...event,
+              event_wall_s: wallSeconds(event.event_wall_ms, event.wall_s)
+            }))
+          : [];
+        const connectorCalls = Array.isArray(raw.connector_calls)
+          ? raw.connector_calls
+            .filter((call) => call && typeof call === "object")
+            .map((call) => {
+              const startedWallS = wallSeconds(
+                call.started_wall_ms,
+                call.started_wall_s
+              );
+              const endedWallS = wallSeconds(
+                call.ended_wall_ms,
+                call.ended_wall_s
+              );
+              const normalizedCall = {
+                ...call,
+                retrieve_request_ids: connectorCallRetrieveRequestIds(call),
+                retrieve_completed_request_ids:
+                  connectorCallCompletedRetrieveRequestIds(call),
+                started_wall_s: startedWallS,
+                ended_wall_s: endedWallS
+              };
+              return {
+                ...normalizedCall,
+                duration_s: connectorCallDurationSeconds(normalizedCall)
+              };
+            })
+            .filter(
+              (call) =>
+                finiteNumber(call.started_wall_s)
+                && finiteNumber(call.ended_wall_s)
+            )
+          : [];
+
+        const lastWorker = workerSteps.length ? workerSteps[workerSteps.length - 1] : null;
+        const finishedAt = wallSeconds(
+          timestamps.finished_wall,
+          timestamps.finished_wall_s
+        );
+        const firstTokenAt = wallSeconds(
+          timestamps.first_token_wall,
+          timestamps.first_token_wall_s
+        );
+        const scheduledAt = wallSeconds(
+          timestamps.scheduled_wall,
+          timestamps.scheduled_wall_s
+        );
+        const finished = finiteNumber(finishedAt)
+          ? finishedAt
+          : finiteNumber(lastWorker?.worker_ended_wall_s)
+            ? lastWorker.worker_ended_wall_s
+            : finiteNumber(firstTokenAt)
+              ? firstTokenAt
+              : arrival;
+
+        const firstToken = finiteNumber(firstTokenAt) ? firstTokenAt : null;
+
+        return {
+          raw,
+          lineNumber,
+          requestId: String(raw.request_id || `line-${lineNumber}`),
+          externalRequestId: String(raw.external_request_id || ""),
+          status: String(raw.status || "UNKNOWN"),
+          finishReason: String(raw.finish_reason || ""),
+          promptTokens: finiteNumber(raw.prompt_tokens) ? raw.prompt_tokens : 0,
+          outputTokens: finiteNumber(raw.output_tokens) ? raw.output_tokens : 0,
+          maxTokens: finiteNumber(raw.max_tokens) ? raw.max_tokens : null,
+          clientIndex: finiteNumber(raw.client_index) ? raw.client_index : null,
+          engineIndex: finiteNumber(raw.engine_index) ? raw.engine_index : null,
+          pid: finiteNumber(raw.pid) ? raw.pid : null,
+          numPreemptions: finiteNumber(raw.num_preemptions) ? raw.num_preemptions : 0,
+          arrival,
+          frontendStarted: finiteNumber(frontendStartedAt) ? frontendStartedAt : arrival,
+          queued: finiteNumber(queuedAt) ? queuedAt : null,
+          scheduled: finiteNumber(scheduledAt) ? scheduledAt : null,
+          firstToken,
+          finished,
+          durations,
+          workerSteps,
+          queueIntervals,
+          scheduleEvents,
+          connectorCalls,
+          lifeMs: Math.max(0, secondsBetween(arrival, finished) * 1000),
+          ttftMs: finiteNumber(firstToken)
+            ? Math.max(0, secondsBetween(arrival, firstToken) * 1000)
+            : null
+        };
+      }
+
+      function renderTimestampControls() {
+        const renderGroup = (title, definitions) => {
+          if (!definitions.length) {
+            return "";
+          }
+          const options = definitions.map((definition) => `
+            <label class="timestamp-option">
+              <input
+                type="checkbox"
+                data-timestamp-key="${escapeHtml(definition.key)}"
+                ${state.visibleTimestampKeys.has(definition.key) ? "checked" : ""}
+              >
+              <span class="timestamp-swatch" style="color:${definition.markerColor}" title="${escapeHtml(TIMESTAMP_MARKER_GROUPS[definition.markerGroup].label)}">${definition.markerNumber}</span>
+              <span>${escapeHtml(definition.label)}</span>
+            </label>
+          `).join("");
+          return `
+            <div class="timestamp-group">
+              <div class="timestamp-group-title">${escapeHtml(title)}</div>
+              <div class="timestamp-group-options">${options}</div>
+            </div>
+          `;
+        };
+
+        const sortByMarkerNumber = (definitions) =>
+          [...definitions].sort(
+            (left, right) =>
+              left.markerNumber - right.markerNumber || left.order - right.order
+          );
+        const schedulerInterfaceDefinitions =
+          state.connectorTimestampDefinitions.filter(
+            (definition) => definition.markerGroup === "schedulerInterface"
+          );
+        const workerInterfaceDefinitions =
+          state.connectorTimestampDefinitions.filter(
+            (definition) => definition.markerGroup === "workerInterface"
+          );
+
+        elements.timestampOptions.innerHTML = [
+          renderGroup(
+            "请求与 Worker Step",
+            sortByMarkerNumber(
+              state.timestampDefinitions.filter(
+                (definition) =>
+                  definition.markerGroup === "requestWorkerStep"
+              )
+            )
+          ),
+          renderGroup(
+            `Scheduler 接口 (${schedulerInterfaceDefinitions.length})`,
+            sortByMarkerNumber(schedulerInterfaceDefinitions)
+          ),
+          renderGroup(
+            `Worker 接口 (${workerInterfaceDefinitions.length})`,
+            sortByMarkerNumber(workerInterfaceDefinitions)
+          )
+        ].join("");
+      }
+
+      function setAllTimestampSelections(visible) {
+        state.visibleTimestampKeys = new Set(
+          visible ? state.timestampDefinitions.map((definition) => definition.key) : []
+        );
+        state.timestampSelectionVersion += 1;
+        state.navigatorCache = null;
+        elements.timestampOptions
+          .querySelectorAll("input[data-timestamp-key]")
+          .forEach((input) => {
+            input.checked = visible;
+          });
+        if (state.records.length) {
+          renderCanvas();
+          renderNavigator();
+          renderRequestDetailWindow();
+        }
+      }
+
+      function onlyRequestScopeTimestampsSelected() {
+        for (const key of state.visibleTimestampKeys) {
+          if (!REQUEST_SCOPE_TIMESTAMP_KEYS.has(key)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function requestLevelTimestampEvents(request) {
+        const cached = state.requestLevelTimestampEventCache.get(request);
+        if (cached?.selectionVersion === state.timestampSelectionVersion) {
+          return cached.events;
+        }
+        const timestampByKey = new Map([
+          ["arrival", request.arrival],
+          ["frontend_started", request.frontendStarted],
+          ["queued", request.queued],
+          ["scheduled", request.scheduled],
+          ["first_token", request.firstToken],
+          ["finished", request.finished]
+        ]);
+        const events = [...state.visibleTimestampKeys]
+          .filter((key) => REQUEST_SCOPE_TIMESTAMP_KEYS.has(key))
+          .map((key) => ({
+            definition: state.timestampDefinitionByKey.get(key),
+            time: timestampByKey.get(key)
+          }))
+          .filter(
+            ({ definition, time }) =>
+              definition !== undefined && finiteNumber(time)
+          )
+          .map(({ definition, time }) => ({ ...definition, time }))
+          .sort((a, b) => a.time - b.time || a.order - b.order);
+        state.requestLevelTimestampEventCache.set(request, {
+          events,
+          selectionVersion: state.timestampSelectionVersion
+        });
+        return events;
+      }
+
+      function requestTimestampEvents(request, selectedOnly = true) {
+        if (selectedOnly && onlyRequestScopeTimestampsSelected()) {
+          return requestLevelTimestampEvents(request);
+        }
+        let cached = state.timestampEventCache.get(request);
+        if (!cached) {
+          const events = [];
+          const add = (key, time, extra = {}) => {
+            const definition = state.timestampDefinitionByKey.get(key);
+            if (!definition || !finiteNumber(time)) {
+              return;
+            }
+            events.push({
+              ...definition,
+              time,
+              ...extra
+            });
+          };
+
+          add("arrival", request.arrival);
+          add("frontend_started", request.frontendStarted);
+          add("queued", request.queued);
+          add("scheduled", request.scheduled);
+          add("first_token", request.firstToken);
+          add("finished", request.finished);
+
+          request.workerSteps.forEach((step, index) => {
+            const stepNumber = finiteNumber(step.index) ? step.index : index;
+            const phase = String(step.phase || "worker");
+            const extra = { scope: "worker", phase, stepIndex: stepNumber };
+            add("worker_started", step.worker_started_wall_s, extra);
+            add("compute_started", step.compute_started_wall_s, extra);
+            add("forward_started", step.forward_started_wall_s, extra);
+            add("forward_ended", step.forward_ended_wall_s, extra);
+            add("sampling_started", step.sampling_started_wall_s, extra);
+            add("compute_ended", step.compute_ended_wall_s, extra);
+            add("worker_ended", step.worker_ended_wall_s, extra);
+          });
+
+          connectorCallsForRequest(request).forEach(({ call, ownerRequestId }, index) => {
+          const interfaceName = String(call.interface || "unknown");
+          const scope = normalizedConnectorScope(call.scope);
+          const baseKey = connectorTimestampKey(scope, interfaceName);
+          const prefetchTriggerKey =
+            `${baseKey}${PREFETCH_TRIGGER_TIMESTAMP_SUFFIX}`;
+          const prefetchCompletionKey =
+            `${baseKey}${PREFETCH_COMPLETION_TIMESTAMP_SUFFIX}`;
+          const triggersRetrieve = connectorCallTriggersRetrieveForRequest(
+            call,
+            request.requestId
+          );
+          const completesRetrieve = connectorCallCompletesRetrieveForRequest(
+            call,
+            request.requestId
+          );
+          const triggersPrefetch = connectorCallTriggersPrefetchForRequest(
+            call,
+            request.requestId
+          );
+          const completesPrefetch = connectorCallCompletesPrefetchForRequest(
+            call,
+            request.requestId
+          );
+          const isRetrieveTriggerInterface =
+            connectorInterfaceTriggersRetrieve(interfaceName);
+          const isRetrieveCompletionInterface =
+            connectorInterfaceCompletesRetrieve(interfaceName);
+          const doesNotTriggerRetrieve =
+            isRetrieveTriggerInterface && !triggersRetrieve;
+          const doesNotCompleteRetrieve =
+            isRetrieveCompletionInterface && !completesRetrieve;
+          const key = triggersRetrieve
+            ? `${baseKey}${RETRIEVE_TRIGGER_TIMESTAMP_SUFFIX}`
+            : doesNotTriggerRetrieve
+              ? `${baseKey}${RETRIEVE_NOT_TRIGGERED_TIMESTAMP_SUFFIX}`
+            : completesRetrieve
+              ? `${baseKey}${RETRIEVE_COMPLETION_TIMESTAMP_SUFFIX}`
+            : doesNotCompleteRetrieve
+              ? `${baseKey}${RETRIEVE_UNCOMPLETED_TIMESTAMP_SUFFIX}`
+            : triggersPrefetch
+              ? prefetchTriggerKey
+              : baseKey;
+          const retrieveTriggerRequestIds =
+            connectorCallRetrieveRequestIds(call);
+          const completedRetrieveRequestIds =
+            connectorCallCompletedRetrieveRequestIds(call);
+          const prefetchTriggerRequestIds =
+            connectorCallPrefetchTriggerRequestIds(call);
+          const completedPrefetchRequestIds =
+            connectorCallCompletedPrefetchRequestIds(call);
+          const retrieveTriggerSuffix = triggersRetrieve
+            ? " · 触发当前请求的 RETRIEVE"
+            : "";
+          const retrieveNotTriggeredSuffix = doesNotTriggerRetrieve
+            ? " · 未触发当前请求的 RETRIEVE"
+            : "";
+          const retrieveCompletionSuffix = completesRetrieve
+            ? " · 感知当前请求的 RETRIEVE 完成"
+            : "";
+          const retrieveUncompletedSuffix = doesNotCompleteRetrieve
+            ? " · 当前请求的 RETRIEVE 未完成"
+            : "";
+          const prefetchTriggerSuffix = triggersPrefetch
+            ? " · 触发当前请求的 prefetch"
+            : "";
+          const prefetchCompletionSuffix = completesPrefetch
+            ? " · 感知 prefetch 完成"
+            : "";
+          const startLabel = `${connectorScopeLabel(scope)} · ${interfaceName}${retrieveTriggerSuffix}${retrieveNotTriggeredSuffix}${prefetchTriggerSuffix}`;
+          const endLabel = `${connectorScopeLabel(scope)} · ${interfaceName}${retrieveCompletionSuffix}${retrieveUncompletedSuffix}${prefetchCompletionSuffix}`;
+          const durationSeconds = finiteNumber(call.duration_s)
+            ? call.duration_s
+            : 0;
+          // One connector call can both trigger prefetch and observe its completion.
+          if (
+            !isRetrieveCompletionInterface
+            && (!completesPrefetch || triggersPrefetch)
+          ) {
+            add(key, call.started_wall_s, {
+              scope: "connector",
+              connectorScope: scope,
+              interface: interfaceName,
+              connectorCallIndex: index,
+              callOwnerRequestId: ownerRequestId,
+              getFinishedRound: call.call_index,
+              eventPhase: "开始",
+              durationSeconds,
+              retrieveTriggered: triggersRetrieve,
+              retrieveNotTriggered: doesNotTriggerRetrieve,
+              retrieveTriggerRequestIds,
+              retrieveCompleted: false,
+              retrieveUncompleted: false,
+              prefetchTriggered: triggersPrefetch,
+              prefetchTriggerRequestIds,
+              prefetchCompleted: false,
+              completedPrefetchRequestIds,
+              label: `${startLabel} · 开始`
+            });
+          }
+          if (
+            isRetrieveTriggerInterface
+            || (triggersPrefetch && !completesPrefetch)
+          ) {
+            return;
+          }
+          const endKey = completesRetrieve
+            ? `${baseKey}${RETRIEVE_COMPLETION_TIMESTAMP_SUFFIX}`
+            : doesNotCompleteRetrieve
+              ? `${baseKey}${RETRIEVE_UNCOMPLETED_TIMESTAMP_SUFFIX}`
+            : completesPrefetch
+              ? prefetchCompletionKey
+              : key;
+          add(endKey, call.ended_wall_s, {
+            scope: "connector",
+            connectorScope: scope,
+            interface: interfaceName,
+            connectorCallIndex: index,
+            callOwnerRequestId: ownerRequestId,
+            getFinishedRound: call.call_index,
+            eventPhase: "结束",
+            durationSeconds,
+            retrieveTriggered: triggersRetrieve,
+            retrieveNotTriggered: doesNotTriggerRetrieve,
+            retrieveTriggerRequestIds,
+            retrieveCompleted: completesRetrieve,
+            retrieveUncompleted: doesNotCompleteRetrieve,
+            completedRetrieveRequestIds,
+            prefetchTriggered: triggersPrefetch,
+            prefetchTriggerRequestIds,
+            prefetchCompleted: completesPrefetch,
+            completedPrefetchRequestIds,
+            label: `${endLabel} · 结束`
+          });
+          });
+
+          cached = {
+            events: events.sort(
+              (a, b) => a.time - b.time || a.order - b.order
+            ),
+            selectedEvents: null,
+            selectionVersion: -1
+          };
+          state.timestampEventCache.set(request, cached);
+        }
+        if (!selectedOnly) {
+          return cached.events;
+        }
+        if (cached.selectionVersion !== state.timestampSelectionVersion) {
+          cached.selectedEvents = cached.events.filter(
+            (event) => state.visibleTimestampKeys.has(event.key)
+          );
+          cached.selectionVersion = state.timestampSelectionVersion;
+        }
+        return cached.selectedEvents;
+      }
+
+      function parseTraceText(text) {
+        const trimmed = text.trim();
+        if (!trimmed) {
+          throw new Error("文件为空");
+        }
+
+        const records = [];
+        const errors = [];
+        let inputRecords = [];
+
+        if (trimmed.startsWith("[")) {
+          let parsed;
+          try {
+            parsed = JSON.parse(trimmed);
+          } catch (error) {
+            throw new Error(`JSON 数组解析失败：${error.message}`);
+          }
+          if (!Array.isArray(parsed)) {
+            throw new Error("JSON 根节点不是数组");
+          }
+          inputRecords = parsed.map((item, index) => ({ item, lineNumber: index + 1 }));
+        } else {
+          const lines = text.split(/\r?\n/);
+          lines.forEach((line, index) => {
+            const value = line.trim();
+            if (!value) {
+              return;
+            }
+            try {
+              inputRecords.push({ item: JSON.parse(value), lineNumber: index + 1 });
+            } catch (error) {
+              errors.push(`第 ${index + 1} 行：JSON 解析失败`);
+            }
+          });
+        }
+
+        inputRecords.forEach(({ item, lineNumber }) => {
+          try {
+            records.push(normalizeRecord(item, lineNumber));
+          } catch (error) {
+            errors.push(`第 ${lineNumber} 行：${error.message}`);
+          }
+        });
+
+        if (!records.length) {
+          throw new Error(errors.length ? errors[0] : "没有可解析的请求记录");
+        }
+
+        return { records, errors };
+      }
+
+      function updateSummary() {
+        const ttfts = state.records
+          .map((request) => request.ttftMs)
+          .filter(finiteNumber);
+        const lives = state.records.map((request) => request.lifeMs);
+        const promptTotal = state.records.reduce((sum, request) => sum + request.promptTokens, 0);
+        const outputTotal = state.records.reduce((sum, request) => sum + request.outputTokens, 0);
+        const statusCount = new Map();
+        state.records.forEach((request) => {
+          statusCount.set(request.status, (statusCount.get(request.status) || 0) + 1);
+        });
+
+        elements.summaryRequests.textContent = formatInteger(state.records.length);
+        elements.summaryRequestsNote.textContent = [...statusCount.entries()]
+          .map(([status, count]) => `${status}: ${count}`)
+          .join(" · ");
+        elements.summarySpan.textContent = formatSeconds(state.tEnd - state.t0);
+        elements.summarySpanNote.textContent = `${formatAbsolute(state.t0)} 起`;
+        elements.summaryTtftMedian.textContent = formatMs(median(ttfts));
+        elements.summaryTtftP95.textContent = formatMs(percentile(ttfts, 0.95));
+        elements.summaryLifeP95.textContent = formatMs(percentile(lives, 0.95));
+        elements.summaryTokens.textContent = `${formatInteger(outputTotal)} output`;
+        elements.summaryTokensNote.textContent = `${formatInteger(promptTotal)} prompt tokens`;
+        updateViewContext();
+      }
+
+      function updateViewContext() {
+        const fullSpan = Math.max(0, state.tEnd - state.t0);
+        const viewStart = state.viewStart - state.t0;
+        const viewEnd = state.viewEnd - state.t0;
+        elements.windowReadout.textContent = `${formatSeconds(viewStart)} - ${formatSeconds(viewEnd)} / ${formatSeconds(fullSpan)}`;
+        elements.chartContext.textContent = `窗口 ${formatSeconds(viewStart)} - ${formatSeconds(viewEnd)} · ${formatAbsolute(state.t0)} 为 0.000 s`;
+      }
+
+      function syncZoomUI() {
+        const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+        const viewSpan = Math.max(0.001, state.viewEnd - state.viewStart);
+        state.zoom = Math.min(1024, Math.max(1, fullSpan / viewSpan));
+        elements.zoomSlider.value = String(Math.min(102400, Math.max(100, Math.round(state.zoom * 100))));
+        elements.zoomLabel.textContent = state.zoom < 10
+          ? `${state.zoom.toFixed(1)}x`
+          : `${Math.round(state.zoom)}x`;
+      }
+
+      function clampViewWindow(start, end) {
+        const fullStart = state.t0;
+        const fullEnd = state.tEnd;
+        const fullSpan = Math.max(0.001, fullEnd - fullStart);
+        const minSpan = fullSpan / 1024;
+        let nextStart = Math.min(start, end);
+        let nextEnd = Math.max(start, end);
+        nextStart = Math.max(fullStart, Math.min(fullEnd, nextStart));
+        nextEnd = Math.max(fullStart, Math.min(fullEnd, nextEnd));
+
+        if (nextEnd - nextStart < minSpan) {
+          const center = (nextStart + nextEnd) / 2;
+          nextStart = center - minSpan / 2;
+          nextEnd = center + minSpan / 2;
+          if (nextStart < fullStart) {
+            nextEnd += fullStart - nextStart;
+            nextStart = fullStart;
+          }
+          if (nextEnd > fullEnd) {
+            nextStart -= nextEnd - fullEnd;
+            nextEnd = fullEnd;
+          }
+        }
+
+        return {
+          start: Math.max(fullStart, nextStart),
+          end: Math.min(fullEnd, nextEnd)
+        };
+      }
+
+      function scrollToFirstRequestInWindow() {
+        const index = state.filtered.findIndex((request) => (
+          request.finished >= state.viewStart && request.arrival <= state.viewEnd
+        ));
+        if (index >= 0) {
+          elements.timelineViewport.scrollTop = index * state.rowHeight;
+        }
+      }
+
+      function setViewWindow(start, end, render = true, scrollToData = false) {
+        const windowRange = clampViewWindow(start, end);
+        state.viewStart = windowRange.start;
+        state.viewEnd = windowRange.end;
+        syncZoomUI();
+        updateViewContext();
+        if (render) {
+          renderCanvas();
+          renderNavigator();
+          if (scrollToData) {
+            scrollToFirstRequestInWindow();
+          }
+        }
+      }
+
+      function previewViewWindow(start, end) {
+        const windowRange = clampViewWindow(start, end);
+        state.viewStart = windowRange.start;
+        state.viewEnd = windowRange.end;
+        syncZoomUI();
+        updateViewContext();
+        if (viewPreviewFrame !== null) {
+          return;
+        }
+        viewPreviewFrame = window.requestAnimationFrame(() => {
+          viewPreviewFrame = null;
+          renderCanvas();
+          renderNavigator();
+        });
+      }
+
+      function cancelViewPreview() {
+        if (viewPreviewFrame !== null) {
+          window.cancelAnimationFrame(viewPreviewFrame);
+          viewPreviewFrame = null;
+        }
+      }
+
+      function resetTimeWindow() {
+        setViewWindow(state.t0, state.tEnd);
+        elements.timelineViewport.scrollTop = 0;
+      }
+
+      function applyFilterAndSort() {
+        const query = state.query.trim().toLowerCase();
+        let records = state.records.filter((request) => {
+          if (!query) {
+            return true;
+          }
+          return [
+            request.requestId,
+            request.externalRequestId,
+            request.status,
+            request.finishReason,
+            request.clientIndex,
+            request.engineIndex
+          ].some((value) => String(value ?? "").toLowerCase().includes(query));
+        });
+
+        switch (state.sort) {
+          case "life-desc":
+            records.sort((a, b) => b.lifeMs - a.lifeMs);
+            break;
+          case "ttft-desc":
+            records.sort((a, b) => {
+              const aHasTtft = finiteNumber(a.ttftMs);
+              const bHasTtft = finiteNumber(b.ttftMs);
+              if (aHasTtft && bHasTtft) {
+                return b.ttftMs - a.ttftMs || a.arrival - b.arrival;
+              }
+              if (aHasTtft) {
+                return -1;
+              }
+              if (bHasTtft) {
+                return 1;
+              }
+              return a.arrival - b.arrival;
+            });
+            break;
+          case "prompt-desc":
+            records.sort((a, b) => b.promptTokens - a.promptTokens || a.arrival - b.arrival);
+            break;
+          default:
+            records.sort((a, b) => a.arrival - b.arrival);
+            break;
+        }
+
+        state.filtered = records;
+        state.navigatorCache = null;
+        elements.visibleCount.textContent = `${records.length} / ${state.records.length}`;
+      }
+
+      function renderLabels() {
+        if (!state.filtered.length) {
+          elements.requestLabels.innerHTML = '<div class="empty-filter">没有匹配的请求</div>';
+          return;
+        }
+
+        const items = state.filtered.map((request, index) => {
+          const remoteQueueMs = request.queueIntervals
+            .filter((interval) => interval.reason === "remote_kv")
+            .reduce((sum, interval) => sum + (finiteNumber(interval.duration_ms) ? interval.duration_ms : 0), 0);
+          const remoteText = remoteQueueMs > 0
+            ? `<span class="remote">KV ${formatMs(remoteQueueMs)}</span>`
+            : "";
+          return `
+            <div class="request-label" data-index="${index}" title="${escapeHtml(request.requestId)}">
+              <span class="request-index">#${String(index + 1).padStart(2, "0")}</span>
+              <span class="request-label-main">
+                <span class="request-id">${escapeHtml(shortenId(request.requestId))}</span>
+                <span class="request-meta">
+                  <span class="metric">TTFT ${formatMs(request.ttftMs)}</span>
+                  <span class="metric">总 ${formatMs(request.lifeMs)}</span>
+                  ${remoteText}
+                </span>
+              </span>
+              <button class="details-button" type="button" data-detail-index="${index}" title="查看请求详情" aria-label="查看请求详情">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 11v5M12 8h.01"></path>
+                </svg>
+              </button>
+            </div>
+          `;
+        });
+
+        elements.requestLabels.innerHTML = items.join("");
+      }
+
+      function timestampEventLabel(event) {
+        const markerPrefix = finiteNumber(event.markerNumber)
+          ? `${event.markerNumber}. `
+          : "";
+        if (event.interface) {
+          if (event.retrieveTriggered) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · 触发 RETRIEVE`;
+          }
+          if (event.retrieveNotTriggered) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · 未触发 RETRIEVE`;
+          }
+          if (event.retrieveCompleted) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · 感知 RETRIEVE 完成`;
+          }
+          if (event.retrieveUncompleted) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · RETRIEVE 未完成`;
+          }
+          if (event.prefetchCompleted) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · prefetch 完成`;
+          }
+          if (event.prefetchTriggered) {
+            return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · 触发 prefetch`;
+          }
+          return `${markerPrefix}${connectorScopeLabel(event.connectorScope)} · ${event.interface} · ${event.eventPhase}`;
+        }
+        if (!finiteNumber(event.stepIndex)) {
+          return `${markerPrefix}${event.label}`;
+        }
+        return `${markerPrefix}${event.label} · ${event.phase} step ${event.stepIndex}`;
+      }
+
+      function drawTimestampPoint(ctx, x, y, definition) {
+        const markerColor =
+          definition.markerColor || TIMESTAMP_MARKER_GROUPS.requestWorkerStep.color;
+        ctx.save();
+        ctx.fillStyle = markerColor;
+        ctx.strokeStyle = "rgba(255,255,255,0.95)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(x, y, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function timestampLabelWidth(ctx, label, fontSize) {
+        const cacheKey = `${fontSize}:${label}`;
+        const cachedWidth = state.timestampLabelWidthCache.get(cacheKey);
+        if (cachedWidth !== undefined) {
+          return cachedWidth;
+        }
+        ctx.save();
+        ctx.font =
+          `700 ${fontSize}px "Segoe UI", "Microsoft YaHei UI", sans-serif`;
+        const width = Math.max(11, ctx.measureText(label).width + 4);
+        ctx.restore();
+        state.timestampLabelWidthCache.set(cacheKey, width);
+        return width;
+      }
+
+      function drawTimestampNumberLayout(
+        ctx,
+        events,
+        pixelForEvent,
+        pointY,
+        fontSize = 9,
+        rowSpacing = 10
+      ) {
+        const labelHeight = fontSize;
+        const placements = [];
+        const occupiedIntervalsBySlot = [];
+        events.forEach((timestampEvent) => {
+          const x = pixelForEvent(timestampEvent);
+          const label = String(timestampEvent.markerNumber ?? "");
+          if (!label) {
+            return;
+          }
+          const labelWidth = timestampLabelWidth(ctx, label, fontSize);
+
+          let slot = 0;
+          let occupiedIntervals;
+          while (true) {
+            occupiedIntervals = occupiedIntervalsBySlot[slot];
+            if (!occupiedIntervals) {
+              occupiedIntervals = [];
+              occupiedIntervalsBySlot[slot] = occupiedIntervals;
+              break;
+            }
+            const overlaps = occupiedIntervals.some(
+              (interval) =>
+                x - labelWidth / 2 < interval.right
+                && x + labelWidth / 2 > interval.left
+            );
+            if (!overlaps) {
+              break;
+            }
+            slot += 1;
+          }
+          occupiedIntervals.push({
+            left: x - labelWidth / 2,
+            right: x + labelWidth / 2
+          });
+          const labelY = pointY - 9 - slot * rowSpacing;
+
+          placements.push({
+            left: x - labelWidth / 2,
+            right: x + labelWidth / 2,
+            top: labelY - labelHeight / 2,
+            bottom: labelY + labelHeight / 2,
+            x,
+            y: labelY,
+            timestampEvent
+          });
+        });
+
+        const hitboxes = [];
+        ctx.save();
+        ctx.font =
+          `700 ${fontSize}px "Segoe UI", "Microsoft YaHei UI", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = "rgba(255,255,255,0.96)";
+        placements.forEach((placement) => {
+          const markerNumber = String(
+            placement.timestampEvent.markerNumber ?? ""
+          );
+          ctx.strokeText(markerNumber, placement.x, placement.y);
+          ctx.fillStyle =
+            placement.timestampEvent.markerColor
+            || TIMESTAMP_MARKER_GROUPS.requestWorkerStep.color;
+          ctx.fillText(markerNumber, placement.x, placement.y);
+          hitboxes.push({
+            x: placement.left,
+            y: placement.top,
+            width: placement.right - placement.left,
+            height: placement.bottom - placement.top,
+            timestampEvent: placement.timestampEvent
+          });
+        });
+        ctx.restore();
+        return hitboxes;
+      }
+
+      function niceTickMs(targetMs) {
+        const steps = [
+          0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500,
+          1000, 2000, 5000, 10000, 20000, 30000, 60000, 120000, 300000
+        ];
+        return steps.find((step) => step >= targetMs) || Math.ceil(targetMs / 60000) * 60000;
+      }
+
+      function measurePlotWidth() {
+        const labelWidth = window.innerWidth <= 760 ? 224 : 310;
+        state.labelWidth = labelWidth;
+        const available = elements.timelineViewport.clientWidth - labelWidth;
+        return Math.max(140, available - 2);
+      }
+
+      function renderAxis(ppm, canvasWidth, viewStart, viewEnd) {
+        elements.axis.innerHTML = "";
+        const targetMs = 112 / ppm;
+        const tickMs = niceTickMs(targetMs);
+        const relativeStartMs = Math.max(0, (viewStart - state.t0) * 1000);
+        const relativeEndMs = Math.max(relativeStartMs, (viewEnd - state.t0) * 1000);
+        const firstTickMs = Math.ceil(relativeStartMs / tickMs) * tickMs;
+
+        for (let relativeMs = firstTickMs; relativeMs <= relativeEndMs; relativeMs += tickMs) {
+          const x = 12 + (relativeMs - relativeStartMs) * ppm;
+          if (x > canvasWidth - 4) {
+            break;
+          }
+          const label = document.createElement("span");
+          label.className = `tick-label${relativeMs === firstTickMs && x < 42 ? " first" : ""}`;
+          label.style.left = `${x}px`;
+          label.textContent = `${(relativeMs / 1000).toFixed(relativeMs < 1000 ? 3 : relativeMs < 10000 ? 1 : 0)} s`;
+          elements.axis.appendChild(label);
+        }
+      }
+
+      function rowBackground(ctx, y, width, rowHeight, index) {
+        ctx.fillStyle = index % 2 === 0 ? "#fbfcfb" : "#f6f8f7";
+        ctx.fillRect(0, y, width, rowHeight);
+        ctx.strokeStyle = "#e2e7e6";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y + rowHeight + 0.5);
+        ctx.lineTo(width, y + rowHeight + 0.5);
+        ctx.stroke();
+      }
+
+      function canvasXForTime(time, width) {
+        const span = Math.max(0.000001, state.viewEnd - state.viewStart);
+        return 12 + ((time - state.viewStart) / span) * Math.max(1, width - 24);
+      }
+
+      function canvasTimeForX(x, width) {
+        const plotWidth = Math.max(1, width - 24);
+        const ratio = Math.min(1, Math.max(0, (x - 12) / plotWidth));
+        return state.viewStart + ratio * (state.viewEnd - state.viewStart);
+      }
+
+      function renderCanvas() {
+        const canvas = elements.canvas;
+        const ctx = canvas.getContext("2d");
+        const rowHeight = window.innerWidth <= 760 ? 56 : 52;
+        state.rowHeight = rowHeight;
+
+        if (!state.filtered.length) {
+          const emptyHeight = 88;
+          const width = measurePlotWidth();
+          const dpr = window.devicePixelRatio || 1;
+          state.hitboxes = new Map();
+          state.filteredInfo = [];
+          hideTooltip();
+          canvas.style.width = `${width}px`;
+          canvas.style.height = `${emptyHeight}px`;
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(emptyHeight * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, width, emptyHeight);
+          ctx.fillStyle = "#fafbfa";
+          ctx.fillRect(0, 0, width, emptyHeight);
+          elements.axis.style.width = `${width}px`;
+          elements.timelineContent.style.gridTemplateColumns = `${state.labelWidth}px ${width}px`;
+          renderAxis(0.001, width, state.viewStart, state.viewEnd);
+          return;
+        }
+
+        const canvasWidth = measurePlotWidth();
+        const viewSpanMs = Math.max(1, (state.viewEnd - state.viewStart) * 1000);
+        const ppm = Math.max(1, canvasWidth - 24) / viewSpanMs;
+        const canvasHeight = state.filtered.length * rowHeight;
+        const dpr = window.devicePixelRatio || 1;
+
+        elements.timelineContent.style.gridTemplateColumns = `${state.labelWidth}px ${canvasWidth}px`;
+        elements.axis.style.width = `${canvasWidth}px`;
+        canvas.style.width = `${canvasWidth}px`;
+        canvas.style.height = `${canvasHeight}px`;
+        canvas.width = Math.round(canvasWidth * dpr);
+        canvas.height = Math.round(canvasHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+        state.hitboxes = new Map();
+        state.filteredInfo = [];
+
+        const targetMs = 112 / ppm;
+        const tickMs = niceTickMs(targetMs);
+        const relativeStartMs = Math.max(0, (state.viewStart - state.t0) * 1000);
+        const relativeEndMs = Math.max(relativeStartMs, (state.viewEnd - state.t0) * 1000);
+        const firstTickMs = Math.ceil(relativeStartMs / tickMs) * tickMs;
+        ctx.strokeStyle = "#e2e7e6";
+        ctx.lineWidth = 1;
+        for (let relativeMs = firstTickMs; relativeMs <= relativeEndMs; relativeMs += tickMs) {
+          const x = 12 + (relativeMs - relativeStartMs) * ppm;
+          if (x > canvasWidth) {
+            break;
+          }
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, 0);
+          ctx.lineTo(x + 0.5, canvasHeight);
+          ctx.stroke();
+        }
+
+        state.filtered.forEach((request, rowIndex) => {
+          const y = rowIndex * rowHeight;
+          rowBackground(ctx, y, canvasWidth, rowHeight, rowIndex);
+          const centerY = y + rowHeight / 2;
+          const hitboxes = [];
+          const timestampEvents = requestTimestampEvents(request).filter(
+            (timestampEvent) =>
+              timestampEvent.time >= state.viewStart
+              && timestampEvent.time <= state.viewEnd
+          );
+          const pixelForEvent = (timestampEvent) =>
+            12 + (timestampEvent.time - state.viewStart) * 1000 * ppm;
+          timestampEvents.forEach((timestampEvent) => {
+            drawTimestampPoint(
+              ctx,
+              pixelForEvent(timestampEvent),
+              centerY,
+              timestampEvent
+            );
+          });
+          drawTimestampNumberLayout(
+            ctx,
+            timestampEvents,
+            pixelForEvent,
+            centerY
+          ).forEach((hitbox) => {
+            hitboxes.push({
+              ...hitbox,
+              type: "timestamp",
+              request
+            });
+          });
+
+          hitboxes.push({
+            x: 0,
+            y,
+            width: canvasWidth,
+            height: rowHeight,
+            type: "row",
+            request
+          });
+          state.hitboxes.set(rowIndex, hitboxes);
+          state.filteredInfo.push(request);
+        });
+
+        const brush = state.canvasBrush;
+        if (brush?.active) {
+          const selectionX1 = Math.min(brush.startX, brush.currentX);
+          const selectionX2 = Math.max(brush.startX, brush.currentX);
+          ctx.fillStyle = "rgba(24, 33, 43, 0.2)";
+          ctx.fillRect(0, 0, Math.max(0, selectionX1), canvasHeight);
+          ctx.fillRect(
+            selectionX2,
+            0,
+            Math.max(0, canvasWidth - selectionX2),
+            canvasHeight
+          );
+          ctx.strokeStyle = "#d86413";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(
+            Math.floor(selectionX1) + 0.5,
+            0.5,
+            Math.max(2, Math.floor(selectionX2 - selectionX1)),
+            canvasHeight - 1
+          );
+          ctx.fillStyle = "#d86413";
+          ctx.fillRect(selectionX1 - 1, 0, 3, canvasHeight);
+          ctx.fillRect(selectionX2 - 2, 0, 3, canvasHeight);
+        }
+
+        renderAxis(ppm, canvasWidth, state.viewStart, state.viewEnd);
+      }
+
+      function navigatorXForTime(time, width) {
+        const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+        return 8 + ((time - state.t0) / fullSpan) * Math.max(1, width - 16);
+      }
+
+      function navigatorTimeForX(x, width) {
+        const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+        const ratio = Math.min(1, Math.max(0, (x - 8) / Math.max(1, width - 16)));
+        return state.t0 + fullSpan * ratio;
+      }
+
+      function buildNavigatorCache(width, height, dpr) {
+        const cacheCanvas = document.createElement("canvas");
+        cacheCanvas.width = Math.round(width * dpr);
+        cacheCanvas.height = Math.round(height * dpr);
+        const ctx = cacheCanvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#eef2f1";
+        ctx.fillRect(0, 0, width, height);
+        if (!state.records.length) {
+          return { canvas: cacheCanvas, width, height, dpr };
+        }
+        const plotTop = 5;
+        const plotBottom = 46;
+        const availableHeight = plotBottom - plotTop;
+        const rows = Math.max(1, state.filtered.length);
+        ctx.strokeStyle = "rgba(82, 96, 109, 0.18)";
+        ctx.lineWidth = 1;
+        const fullSpanMs = Math.max(1, (state.tEnd - state.t0) * 1000);
+        const pixelsPerMs = Math.max(0.001, (width - 16) / fullSpanMs);
+        const tickTargetMs = 90 / pixelsPerMs;
+        const tickMs = niceTickMs(tickTargetMs);
+        const fullRelativeEndMs = (state.tEnd - state.t0) * 1000;
+        for (let relativeMs = 0; relativeMs <= fullRelativeEndMs; relativeMs += tickMs) {
+          const x = navigatorXForTime(state.t0 + relativeMs / 1000, width);
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, plotTop);
+          ctx.lineTo(x + 0.5, plotBottom);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = 0.58;
+        state.filtered.forEach((request, index) => {
+          const y = plotTop + (index + 0.5) * (availableHeight / rows);
+          requestTimestampEvents(request).forEach((timestampEvent) => {
+            const x = navigatorXForTime(timestampEvent.time, width);
+            ctx.fillStyle = timestampEvent.color;
+            ctx.fillRect(x - 0.75, y - 1, 1.5, 2);
+          });
+        });
+        ctx.globalAlpha = 1;
+        return { canvas: cacheCanvas, width, height, dpr };
+      }
+
+      function renderNavigator() {
+        const canvas = elements.navigatorCanvas;
+        const ctx = canvas.getContext("2d");
+        const width = Math.max(
+          180,
+          Math.round(canvas.parentElement.clientWidth - 20)
+        );
+        const height = 58;
+        const dpr = window.devicePixelRatio || 1;
+        if (
+          !state.navigatorCache
+          || state.navigatorCache.width !== width
+          || state.navigatorCache.height !== height
+          || state.navigatorCache.dpr !== dpr
+        ) {
+          state.navigatorCache = buildNavigatorCache(width, height, dpr);
+        }
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(state.navigatorCache.canvas, 0, 0, width, height);
+        if (!state.records.length) {
+          return;
+        }
+        const selection = state.brush?.mode === "select"
+          ? {
+              start: navigatorTimeForX(Math.min(state.brush.startX, state.brush.currentX), width),
+              end: navigatorTimeForX(Math.max(state.brush.startX, state.brush.currentX), width)
+            }
+          : { start: state.viewStart, end: state.viewEnd };
+        const selectionX1 = navigatorXForTime(selection.start, width);
+        const selectionX2 = navigatorXForTime(selection.end, width);
+        const plotLeft = 8;
+        const plotRight = width - 8;
+        ctx.fillStyle = "rgba(24, 33, 43, 0.38)";
+        ctx.fillRect(plotLeft, 0, Math.max(0, selectionX1 - plotLeft), height);
+        ctx.fillRect(selectionX2, 0, Math.max(0, plotRight - selectionX2), height);
+        ctx.strokeStyle = "#d86413";
+        ctx.lineWidth = state.brush?.mode === "select" ? 2 : 1.5;
+        ctx.strokeRect(
+          Math.floor(selectionX1) + 0.5,
+          1.5,
+          Math.max(2, Math.floor(selectionX2 - selectionX1)),
+          height - 3
+        );
+        ctx.fillStyle = "#d86413";
+        ctx.fillRect(selectionX1 - 1, 1, 3, height - 2);
+        ctx.fillRect(selectionX2 - 2, 1, 3, height - 2);
+
+        ctx.fillStyle = "#5f6b76";
+        ctx.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+        ctx.textBaseline = "bottom";
+        ctx.fillText("0 s", plotLeft, height - 2);
+        ctx.textAlign = "right";
+        ctx.fillText(`${(state.tEnd - state.t0).toFixed(3)} s`, plotRight, height - 2);
+        ctx.textAlign = "left";
+      }
+
+      function navigatorPointerX(event) {
+        const rect = elements.navigatorCanvas.getBoundingClientRect();
+        return Math.min(rect.width - 8, Math.max(8, event.clientX - rect.left));
+      }
+
+      function navigatorSelectionBounds(width) {
+        return {
+          left: navigatorXForTime(state.viewStart, width),
+          right: navigatorXForTime(state.viewEnd, width)
+        };
+      }
+
+      function isInsideNavigatorSelection(x, width) {
+        const bounds = navigatorSelectionBounds(width);
+        const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+        const viewSpan = Math.max(0.001, state.viewEnd - state.viewStart);
+        return (
+          viewSpan < fullSpan - 0.000001
+          && x >= bounds.left - 3
+          && x <= bounds.right + 3
+        );
+      }
+
+      function renderAll() {
+        applyFilterAndSort();
+        renderLabels();
+        renderCanvas();
+        renderNavigator();
+      }
+
+      function showTooltip(request, timestampEvent, type, clientX, clientY) {
+        let html = `<div class="tooltip-title">${escapeHtml(request.requestId)}</div>`;
+        if (type === "timestamp" && timestampEvent) {
+          html += `
+            <div class="tooltip-row"><span class="tooltip-key">时间戳</span><span class="tooltip-value">${escapeHtml(timestampEventLabel(timestampEvent))}</span></div>
+            <div class="tooltip-row"><span class="tooltip-key">绝对时间</span><span class="tooltip-value">${formatAbsolute(timestampEvent.time)}</span></div>
+            <div class="tooltip-row"><span class="tooltip-key">相对到达</span><span class="tooltip-value">${formatSignedSeconds(timestampEvent.time - request.arrival)}</span></div>
+          `;
+          if (timestampEvent.interface) {
+            html += `
+              <div class="tooltip-row"><span class="tooltip-key">作用域</span><span class="tooltip-value">${escapeHtml(connectorScopeLabel(timestampEvent.connectorScope))}</span></div>
+              <div class="tooltip-row"><span class="tooltip-key">接口</span><span class="tooltip-value">${escapeHtml(timestampEvent.interface)}</span></div>
+              <div class="tooltip-row"><span class="tooltip-key">阶段</span><span class="tooltip-value">${escapeHtml(timestampEvent.eventPhase)}</span></div>
+              <div class="tooltip-row"><span class="tooltip-key">本调用耗时</span><span class="tooltip-value">${formatMs(timestampEvent.durationSeconds * 1000)}</span></div>
+              ${timestampEvent.interface === "get_finished"
+                ? `<div class="tooltip-row"><span class="tooltip-key">轮次</span><span class="tooltip-value">第 ${timestampEvent.getFinishedRound} 轮</span></div>`
+                : ""}
+            `;
+          }
+        } else {
+          html += `
+            <div class="tooltip-row"><span class="tooltip-key">TTFT</span><span class="tooltip-value">${formatMs(request.ttftMs)}</span></div>
+            <div class="tooltip-row"><span class="tooltip-key">总耗时</span><span class="tooltip-value">${formatMs(request.lifeMs)}</span></div>
+            <div class="tooltip-row"><span class="tooltip-key">Prompt / Output</span><span class="tooltip-value">${request.promptTokens} / ${request.outputTokens}</span></div>
+          `;
+        }
+        elements.tooltip.innerHTML = html;
+        elements.tooltip.hidden = false;
+        const margin = 14;
+        const rect = elements.tooltip.getBoundingClientRect();
+        let left = clientX + margin;
+        let top = clientY + margin;
+        if (left + rect.width > window.innerWidth - 8) {
+          left = clientX - rect.width - margin;
+        }
+        if (top + rect.height > window.innerHeight - 8) {
+          top = clientY - rect.height - margin;
+        }
+        elements.tooltip.style.left = `${Math.max(8, left)}px`;
+        elements.tooltip.style.top = `${Math.max(8, top)}px`;
+      }
+
+      function hideTooltip() {
+        elements.tooltip.hidden = true;
+      }
+
+      function canvasCoordinates(event) {
+        const rect = elements.canvas.getBoundingClientRect();
+        return {
+          x: event.clientX - rect.left,
+          y: event.clientY - rect.top
+        };
+      }
+
+      function findHit(x, y) {
+        if (!state.filtered.length) {
+          return null;
+        }
+        const rowIndex = Math.floor(y / state.rowHeight);
+        const hitboxes = state.hitboxes.get(rowIndex);
+        if (!hitboxes) {
+          return null;
+        }
+        let rowHitbox = null;
+        for (let index = hitboxes.length - 1; index >= 0; index -= 1) {
+          const box = hitboxes[index];
+          if (x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height) {
+            if (box.type === "row") {
+              rowHitbox = box;
+              continue;
+            }
+            return box;
+          }
+        }
+        return rowHitbox;
+      }
+
+      function requestDetailWindowElements() {
+        return {
+          navigator: document.getElementById("requestDetailNavigator"),
+          timeline: document.getElementById("requestDetailTimeline"),
+          readout: document.getElementById("requestDetailWindowReadout"),
+          reset: document.getElementById("requestDetailResetButton")
+        };
+      }
+
+      function requestDetailBounds(request, events) {
+        const times = [request.arrival, request.finished, ...events.map((event) => event.time)]
+          .filter(finiteNumber);
+        const start = Math.min(...times);
+        const end = Math.max(...times);
+        return {
+          start,
+          end: end > start ? end : start + 0.001
+        };
+      }
+
+      function requestDetailXForTime(time, width, detailWindow) {
+        const span = Math.max(0.000001, detailWindow.fullEnd - detailWindow.fullStart);
+        return 8 + ((time - detailWindow.fullStart) / span) * Math.max(1, width - 16);
+      }
+
+      function requestDetailTimeForX(x, width, detailWindow) {
+        const plotWidth = Math.max(1, width - 16);
+        const ratio = Math.min(1, Math.max(0, (x - 8) / plotWidth));
+        return detailWindow.fullStart
+          + ratio * (detailWindow.fullEnd - detailWindow.fullStart);
+      }
+
+      function requestDetailPointerX(event, canvas) {
+        const rect = canvas.getBoundingClientRect();
+        return Math.min(rect.width - 8, Math.max(8, event.clientX - rect.left));
+      }
+
+      function requestDetailViewSpan(detailWindow) {
+        return Math.max(0.000001, detailWindow.viewEnd - detailWindow.viewStart);
+      }
+
+      function requestDetailSelectionBounds(detailWindow, width) {
+        return {
+          left: requestDetailXForTime(detailWindow.viewStart, width, detailWindow),
+          right: requestDetailXForTime(detailWindow.viewEnd, width, detailWindow)
+        };
+      }
+
+      function isInsideRequestDetailSelection(x, width, detailWindow) {
+        const bounds = requestDetailSelectionBounds(detailWindow, width);
+        const fullSpan = Math.max(0.000001, detailWindow.fullEnd - detailWindow.fullStart);
+        return (
+          requestDetailViewSpan(detailWindow) < fullSpan - 0.0000001
+          && x >= bounds.left - 3
+          && x <= bounds.right + 3
+        );
+      }
+
+      function clampRequestDetailWindow(start, end) {
+        const detailWindow = state.requestDetailWindow;
+        if (!detailWindow) {
+          return;
+        }
+        const fullSpan = Math.max(0.000001, detailWindow.fullEnd - detailWindow.fullStart);
+        const span = Math.min(fullSpan, Math.max(0.000001, end - start));
+        let nextStart = Math.max(detailWindow.fullStart, Math.min(start, detailWindow.fullEnd - span));
+        detailWindow.viewStart = nextStart;
+        detailWindow.viewEnd = Math.min(detailWindow.fullEnd, nextStart + span);
+      }
+
+      function renderRequestDetailNavigator() {
+        const detailWindow = state.requestDetailWindow;
+        const elementsForWindow = requestDetailWindowElements();
+        const canvas = elementsForWindow.navigator;
+        if (!detailWindow || !canvas) {
+          return;
+        }
+        const width = Math.max(180, Math.round(canvas.parentElement.clientWidth - 20));
+        const height = 58;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#eef2f1";
+        ctx.fillRect(0, 0, width, height);
+
+        const events = requestTimestampEvents(detailWindow.request);
+        const plotTop = 5;
+        const plotBottom = 46;
+        const fullSpanMs = Math.max(1, (detailWindow.fullEnd - detailWindow.fullStart) * 1000);
+        const pixelsPerMs = Math.max(0.001, (width - 16) / fullSpanMs);
+        const tickMs = niceTickMs(90 / pixelsPerMs);
+        const relativeEndMs = (detailWindow.fullEnd - detailWindow.fullStart) * 1000;
+        ctx.strokeStyle = "rgba(82, 96, 109, 0.18)";
+        ctx.lineWidth = 1;
+        for (let relativeMs = 0; relativeMs <= relativeEndMs; relativeMs += tickMs) {
+          const x = requestDetailXForTime(
+            detailWindow.fullStart + relativeMs / 1000,
+            width,
+            detailWindow
+          );
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, plotTop);
+          ctx.lineTo(x + 0.5, plotBottom);
+          ctx.stroke();
+        }
+
+        const markerY = plotTop + (plotBottom - plotTop) / 2;
+        events.forEach((timestampEvent) => {
+          if (
+            timestampEvent.time < detailWindow.fullStart
+            || timestampEvent.time > detailWindow.fullEnd
+          ) {
+            return;
+          }
+          const x = requestDetailXForTime(timestampEvent.time, width, detailWindow);
+          ctx.fillStyle = timestampEvent.color;
+          ctx.fillRect(x - 1, markerY - 3, 2, 6);
+        });
+
+        const brush = detailWindow.brush;
+        const selection = brush?.mode === "select"
+          ? {
+              start: requestDetailTimeForX(
+                Math.min(brush.startX, brush.currentX),
+                width,
+                detailWindow
+              ),
+              end: requestDetailTimeForX(
+                Math.max(brush.startX, brush.currentX),
+                width,
+                detailWindow
+              )
+            }
+          : { start: detailWindow.viewStart, end: detailWindow.viewEnd };
+        const selectionX1 = requestDetailXForTime(selection.start, width, detailWindow);
+        const selectionX2 = requestDetailXForTime(selection.end, width, detailWindow);
+        const plotLeft = 8;
+        const plotRight = width - 8;
+        ctx.fillStyle = "rgba(24, 33, 43, 0.38)";
+        ctx.fillRect(plotLeft, 0, Math.max(0, selectionX1 - plotLeft), height);
+        ctx.fillRect(selectionX2, 0, Math.max(0, plotRight - selectionX2), height);
+        ctx.strokeStyle = "#d86413";
+        ctx.lineWidth = brush?.mode === "select" ? 2 : 1.5;
+        ctx.strokeRect(
+          Math.floor(selectionX1) + 0.5,
+          1.5,
+          Math.max(2, Math.floor(selectionX2 - selectionX1)),
+          height - 3
+        );
+        ctx.fillStyle = "#d86413";
+        ctx.fillRect(selectionX1 - 1, 1, 3, height - 2);
+        ctx.fillRect(selectionX2 - 2, 1, 3, height - 2);
+
+        ctx.fillStyle = "#5f6b76";
+        ctx.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+        ctx.textBaseline = "bottom";
+        ctx.fillText("0 s", plotLeft, height - 2);
+        ctx.textAlign = "right";
+        ctx.fillText(
+          `${((detailWindow.fullEnd - detailWindow.fullStart) * 1000).toFixed(1)} ms`,
+          plotRight,
+          height - 2
+        );
+        ctx.textAlign = "left";
+      }
+
+      function renderRequestDetailTimeline() {
+        const detailWindow = state.requestDetailWindow;
+        const elementsForWindow = requestDetailWindowElements();
+        const canvas = elementsForWindow.timeline;
+        if (!detailWindow || !canvas) {
+          return;
+        }
+        const width = Math.max(180, Math.round(canvas.parentElement.clientWidth));
+        const height = 112;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = "#fbfcfb";
+        ctx.fillRect(0, 0, width, height);
+
+        const events = requestTimestampEvents(detailWindow.request);
+        const viewSpanMs = Math.max(0.001, requestDetailViewSpan(detailWindow) * 1000);
+        const plotWidth = Math.max(1, width - 24);
+        const pixelsPerMs = plotWidth / viewSpanMs;
+        const tickMs = niceTickMs(104 / pixelsPerMs);
+        const firstTickMs = Math.ceil(
+          (detailWindow.viewStart - detailWindow.fullStart) * 1000 / tickMs
+        ) * tickMs;
+        const lastTickMs = (detailWindow.viewEnd - detailWindow.fullStart) * 1000;
+        const centerY = 63;
+        detailWindow.hitboxes = [];
+
+        ctx.strokeStyle = "#dce2e0";
+        ctx.lineWidth = 1;
+        ctx.fillStyle = "#66727b";
+        ctx.font = '10px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+        ctx.textBaseline = "top";
+        for (let relativeMs = firstTickMs; relativeMs <= lastTickMs; relativeMs += tickMs) {
+          const time = detailWindow.fullStart + relativeMs / 1000;
+          const x = 12 + (time - detailWindow.viewStart) * 1000 * pixelsPerMs;
+          if (x < 12 || x > width - 12) {
+            continue;
+          }
+          ctx.beginPath();
+          ctx.moveTo(x + 0.5, 24);
+          ctx.lineTo(x + 0.5, height);
+          ctx.stroke();
+          ctx.fillText(
+            relativeMs < 1000
+              ? `${relativeMs.toFixed(1)} ms`
+              : `${(relativeMs / 1000).toFixed(3)} s`,
+            x + 3,
+            6
+          );
+        }
+
+        const visibleEvents = events.filter(
+          (timestampEvent) =>
+            timestampEvent.time >= detailWindow.viewStart
+            && timestampEvent.time <= detailWindow.viewEnd
+        );
+        const pixelForEvent = (timestampEvent) =>
+          12
+          + (timestampEvent.time - detailWindow.viewStart)
+            * 1000
+            * pixelsPerMs;
+        visibleEvents.forEach((timestampEvent) => {
+          drawTimestampPoint(
+            ctx,
+            pixelForEvent(timestampEvent),
+            centerY,
+            timestampEvent
+          );
+        });
+        drawTimestampNumberLayout(
+          ctx,
+          visibleEvents,
+          pixelForEvent,
+          centerY
+        ).forEach((hitbox) => {
+          detailWindow.hitboxes.push(hitbox);
+        });
+
+        const windowStartOffset = Math.max(
+          0,
+          (detailWindow.viewStart - detailWindow.request.arrival) * 1000
+        );
+        const windowEndOffset = Math.max(
+          windowStartOffset,
+          (detailWindow.viewEnd - detailWindow.request.arrival) * 1000
+        );
+        if (elementsForWindow.readout) {
+          elementsForWindow.readout.textContent =
+            `${windowStartOffset.toFixed(1)} - ${windowEndOffset.toFixed(1)} ms / `
+            + `${((detailWindow.fullEnd - detailWindow.fullStart) * 1000).toFixed(1)} ms`;
+        }
+      }
+
+      function renderRequestDetailWindow() {
+        if (!state.requestDetailWindow) {
+          return;
+        }
+        renderRequestDetailNavigator();
+        renderRequestDetailTimeline();
+      }
+
+      function resetRequestDetailWindow() {
+        const detailWindow = state.requestDetailWindow;
+        if (!detailWindow) {
+          return;
+        }
+        detailWindow.viewStart = detailWindow.fullStart;
+        detailWindow.viewEnd = detailWindow.fullEnd;
+        detailWindow.brush = null;
+        renderRequestDetailWindow();
+      }
+
+      function bindRequestDetailWindowInteractions() {
+        const elementsForWindow = requestDetailWindowElements();
+        const navigator = elementsForWindow.navigator;
+        const timeline = elementsForWindow.timeline;
+        if (!navigator || !timeline || !state.requestDetailWindow) {
+          return;
+        }
+
+        navigator.addEventListener("pointerdown", (event) => {
+          const detailWindow = state.requestDetailWindow;
+          if (!detailWindow || event.button !== 0) {
+            return;
+          }
+          const width = navigator.getBoundingClientRect().width;
+          const x = requestDetailPointerX(event, navigator);
+          const mode = isInsideRequestDetailSelection(x, width, detailWindow)
+            ? "pan"
+            : "select";
+          detailWindow.brush = {
+            mode,
+            pointerId: event.pointerId,
+            startX: x,
+            currentX: x,
+            startViewStart: detailWindow.viewStart,
+            startViewEnd: detailWindow.viewEnd
+          };
+          navigator.style.cursor = mode === "pan" ? "grabbing" : "crosshair";
+          if (navigator.setPointerCapture) {
+            navigator.setPointerCapture(event.pointerId);
+          }
+          renderRequestDetailWindow();
+          event.preventDefault();
+        });
+
+        navigator.addEventListener("pointermove", (event) => {
+          const detailWindow = state.requestDetailWindow;
+          if (!detailWindow) {
+            return;
+          }
+          const width = navigator.getBoundingClientRect().width;
+          const x = requestDetailPointerX(event, navigator);
+          const brush = detailWindow.brush;
+          if (!brush || brush.pointerId !== event.pointerId) {
+            navigator.style.cursor = isInsideRequestDetailSelection(x, width, detailWindow)
+              ? "grab"
+              : "crosshair";
+            return;
+          }
+          brush.currentX = x;
+          if (brush.mode === "pan") {
+            const span = brush.startViewEnd - brush.startViewStart;
+            const delta = ((x - brush.startX) / Math.max(1, width - 16)) * span;
+            clampRequestDetailWindow(
+              brush.startViewStart - delta,
+              brush.startViewEnd - delta
+            );
+          }
+          renderRequestDetailWindow();
+        });
+
+        function finishRequestDetailBrush(event) {
+          const detailWindow = state.requestDetailWindow;
+          if (!detailWindow?.brush) {
+            return;
+          }
+          const width = navigator.getBoundingClientRect().width;
+          const x = requestDetailPointerX(event, navigator);
+          const brush = detailWindow.brush;
+          if (brush.mode === "select") {
+            const startX = Math.min(brush.startX, x);
+            const endX = Math.max(brush.startX, x);
+            if (endX - startX >= 3) {
+              const start = requestDetailTimeForX(startX, width, detailWindow);
+              const end = requestDetailTimeForX(endX, width, detailWindow);
+              clampRequestDetailWindow(start, end);
+            }
+          }
+          detailWindow.brush = null;
+          navigator.style.cursor = "grab";
+          if (navigator.hasPointerCapture?.(event.pointerId)) {
+            navigator.releasePointerCapture(event.pointerId);
+          }
+          renderRequestDetailWindow();
+        }
+
+        navigator.addEventListener("pointerup", finishRequestDetailBrush);
+        navigator.addEventListener("pointercancel", () => {
+          if (state.requestDetailWindow) {
+            state.requestDetailWindow.brush = null;
+            navigator.style.cursor = "crosshair";
+            renderRequestDetailWindow();
+          }
+        });
+        navigator.addEventListener("pointerleave", () => {
+          if (!state.requestDetailWindow?.brush) {
+            navigator.style.cursor = "crosshair";
+          }
+        });
+        navigator.addEventListener("dblclick", resetRequestDetailWindow);
+        elementsForWindow.reset?.addEventListener("click", resetRequestDetailWindow);
+
+        timeline.addEventListener("mousemove", (event) => {
+          const detailWindow = state.requestDetailWindow;
+          if (!detailWindow) {
+            return;
+          }
+          const rect = timeline.getBoundingClientRect();
+          const x = event.clientX - rect.left;
+          const y = event.clientY - rect.top;
+          const hit = [...(detailWindow.hitboxes || [])]
+            .reverse()
+            .find((box) => (
+              x >= box.x
+              && x <= box.x + box.width
+              && y >= box.y
+              && y <= box.y + box.height
+            ));
+          if (!hit) {
+            timeline.style.cursor = "default";
+            hideTooltip();
+            return;
+          }
+          timeline.style.cursor = "pointer";
+          showTooltip(
+            detailWindow.request,
+            hit.timestampEvent,
+            "timestamp",
+            event.clientX,
+            event.clientY
+          );
+        });
+        timeline.addEventListener("mouseleave", () => {
+          timeline.style.cursor = "default";
+          hideTooltip();
+        });
+      }
+
+      function initializeRequestDetailWindow(request) {
+        const events = requestTimestampEvents(request);
+        const bounds = requestDetailBounds(request, events);
+        state.requestDetailWindow = {
+          request,
+          fullStart: bounds.start,
+          fullEnd: bounds.end,
+          viewStart: bounds.start,
+          viewEnd: bounds.end,
+          brush: null,
+          hitboxes: []
+        };
+        bindRequestDetailWindowInteractions();
+        renderRequestDetailWindow();
+      }
+
+      function renderDetails(request) {
+        const timestampRows = (events) => events.map((timestampEvent) => `
+          <tr>
+            <th>${escapeHtml(timestampEventLabel(timestampEvent))}</th>
+            <td>
+              ${formatAbsolute(timestampEvent.time)}
+              <span class="detail-offset">${formatSignedSeconds(timestampEvent.time - request.arrival)}</span>
+            </td>
+          </tr>
+        `).join("");
+        const allEvents = requestTimestampEvents(request, false);
+        const requestEvents = allEvents.filter((timestampEvent) => timestampEvent.scope === "request");
+        const workerEvents = allEvents.filter((timestampEvent) => timestampEvent.scope === "worker");
+        const scheduleRows = request.scheduleEvents
+          .filter((event) => finiteNumber(event.event_wall_s))
+          .map((event) => `
+            <tr>
+              <th>${escapeHtml(event.event || "调度事件")}</th>
+              <td>
+                ${formatAbsolute(event.event_wall_s)}
+                <span class="detail-offset">${formatSignedSeconds(event.event_wall_s - request.arrival)}</span>
+              </td>
+            </tr>
+          `)
+          .join("");
+        const connectorRows = connectorCallsForRequest(request)
+          .map(({ call, ownerRequestId }) => {
+            const interfaceName = String(call.interface || "unknown");
+            const triggersRetrieve = connectorCallTriggersRetrieveForRequest(
+              call,
+              request.requestId
+            );
+            const completesRetrieve = connectorCallCompletesRetrieveForRequest(
+              call,
+              request.requestId
+            );
+            const triggersPrefetch = connectorCallTriggersPrefetchForRequest(
+              call,
+              request.requestId
+            );
+            const completesPrefetch =
+              connectorCallCompletesPrefetchForRequest(
+                call,
+                request.requestId
+              );
+            const durationSeconds = finiteNumber(call.duration_s)
+              ? call.duration_s
+              : 0;
+            const retrieveTriggerSummary = triggersRetrieve
+              ? `start_load_kv 触发 RETRIEVE（本批 ${connectorCallRetrieveRequestIds(call).length} 个请求）`
+              : "";
+            const retrieveNotTriggeredSummary =
+              interfaceName === "start_load_kv" && !triggersRetrieve
+                ? "start_load_kv 未触发 RETRIEVE"
+                : "";
+            const retrieveCompletionSummary = completesRetrieve
+              ? `get_finished 感知 RETRIEVE 完成（本批 ${connectorCallCompletedRetrieveRequestIds(call).length} 个请求）`
+              : "";
+            const retrieveUncompletedSummary =
+              interfaceName === "get_finished" && !completesRetrieve
+                ? "get_finished 的 RETRIEVE 未完成"
+                : "";
+            const prefetchTriggerSummary = triggersPrefetch
+              ? `调用 get_num_new_matched_tokens 触发 prefetch（本批 ${connectorCallPrefetchTriggerRequestIds(call).length} 个请求）`
+              : "";
+            const prefetchCompletionSummary = completesPrefetch
+              ? `调用 get_num_new_matched_tokens 感知 prefetch 完成（本批 ${connectorCallCompletedPrefetchRequestIds(call).length} 个请求）`
+              : "";
+            return `
+              <tr>
+                <th>
+                  ${escapeHtml(connectorScopeLabel(call.scope))}
+                  <span class="detail-offset">${escapeHtml(interfaceName)}</span>
+                </th>
+                <td>
+                  <span>开始：${formatAbsolute(call.started_wall_s)}</span>
+                  <span class="detail-offset">相对到达：${formatSignedSeconds(call.started_wall_s - request.arrival)}</span>
+                  <span class="detail-offset">结束：${formatAbsolute(call.ended_wall_s)}</span>
+                  <span class="detail-offset">相对到达：${formatSignedSeconds(call.ended_wall_s - request.arrival)}</span>
+                  <span class="detail-offset">耗时：${formatMs(durationSeconds * 1000)}</span>
+                  ${ownerRequestId !== request.requestId
+                    ? `<span class="detail-offset">调用归属：${escapeHtml(shortenId(ownerRequestId))}</span>`
+                    : ""}
+                  ${retrieveTriggerSummary ? `<span class="detail-offset">${escapeHtml(retrieveTriggerSummary)}</span>` : ""}
+                  ${retrieveNotTriggeredSummary ? `<span class="detail-offset">${escapeHtml(retrieveNotTriggeredSummary)}</span>` : ""}
+                  ${retrieveCompletionSummary ? `<span class="detail-offset">${escapeHtml(retrieveCompletionSummary)}</span>` : ""}
+                  ${retrieveUncompletedSummary ? `<span class="detail-offset">${escapeHtml(retrieveUncompletedSummary)}</span>` : ""}
+                  ${prefetchTriggerSummary ? `<span class="detail-offset">${escapeHtml(prefetchTriggerSummary)}</span>` : ""}
+                  ${prefetchCompletionSummary ? `<span class="detail-offset">${escapeHtml(prefetchCompletionSummary)}</span>` : ""}
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        elements.detailTitle.textContent = request.requestId;
+        elements.detailBody.innerHTML = `
+          <div class="detail-summary">
+            <div class="detail-fact">
+              <div class="detail-fact-label">TTFT</div>
+              <div class="detail-fact-value">${formatMs(request.ttftMs)}</div>
+            </div>
+            <div class="detail-fact">
+              <div class="detail-fact-label">生命周期</div>
+              <div class="detail-fact-value">${formatMs(request.lifeMs)}</div>
+            </div>
+            <div class="detail-fact">
+              <div class="detail-fact-label">Prompt tokens</div>
+              <div class="detail-fact-value">${formatInteger(request.promptTokens)}</div>
+            </div>
+            <div class="detail-fact">
+              <div class="detail-fact-label">Output tokens</div>
+              <div class="detail-fact-value">${formatInteger(request.outputTokens)}</div>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>请求时间窗口</h3>
+            <div class="detail-time-window">
+              <div class="detail-time-head">
+                <span class="detail-time-readout" id="requestDetailWindowReadout">全部</span>
+                <button class="button quiet" id="requestDetailResetButton" type="button">显示全部</button>
+              </div>
+              <canvas
+                id="requestDetailNavigator"
+                title="拖动框选放大；拖动橙色窗口可左右平移；双击恢复全部"
+                aria-label="当前请求的时间窗口"
+              ></canvas>
+              <canvas
+                id="requestDetailTimeline"
+                role="img"
+                aria-label="当前请求的放大时间轴"
+              ></canvas>
+            </div>
+          </div>
+
+          <div class="detail-section">
+            <h3>请求信息</h3>
+            <table class="detail-table">
+              <tr><th>Request ID</th><td>${escapeHtml(request.requestId)}</td></tr>
+              <tr><th>External ID</th><td>${escapeHtml(request.externalRequestId || "-")}</td></tr>
+              <tr><th>状态 / 结束原因</th><td>${escapeHtml(request.status)} / ${escapeHtml(request.finishReason || "-")}</td></tr>
+              <tr><th>Client / Engine / PID</th><td>${escapeHtml(request.clientIndex ?? "-")} / ${escapeHtml(request.engineIndex ?? "-")} / ${escapeHtml(request.pid ?? "-")}</td></tr>
+              <tr><th>Preemption</th><td>${formatInteger(request.numPreemptions)}</td></tr>
+              <tr><th>到达时间</th><td>${formatAbsolute(request.arrival)}</td></tr>
+              <tr><th>首 token 时间</th><td>${formatAbsolute(request.firstToken)}</td></tr>
+              <tr><th>完成时间</th><td>${formatAbsolute(request.finished)}</td></tr>
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>请求级时间戳</h3>
+            <table class="detail-table">
+              ${timestampRows(requestEvents)}
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>外部 KV Connector 调用</h3>
+            <table class="detail-table">${connectorRows || '<tr><td colspan="2">-</td></tr>'}</table>
+          </div>
+
+          <div class="detail-section">
+            <h3>Worker step 时间戳</h3>
+            <table class="detail-table">
+              ${timestampRows(workerEvents)}
+            </table>
+          </div>
+
+          <div class="detail-section">
+            <h3>调度事件</h3>
+            <table class="detail-table">${scheduleRows || '<tr><td colspan="2">-</td></tr>'}</table>
+          </div>
+        `;
+
+        if (typeof elements.detailsDialog.showModal === "function") {
+          elements.detailsDialog.showModal();
+        } else {
+          elements.detailsDialog.setAttribute("open", "");
+        }
+        requestAnimationFrame(() => initializeRequestDetailWindow(request));
+      }
+
+      function resetView() {
+        elements.timelineViewport.scrollTop = 0;
+        elements.timelineViewport.scrollLeft = 0;
+      }
+
+      function loadRecords(records, errors, fileName, fileSize) {
+        if (!records.length) {
+          throw new Error("没有有效请求记录");
+        }
+
+        normalizeLegacyRetrieveTriggers(records);
+        records.sort((a, b) => a.arrival - b.arrival);
+        state.records = records;
+        updateConnectorCallRequestIndex(records);
+        state.fileName = fileName;
+        state.t0 = Math.min(...records.map((request) => request.arrival));
+        state.tEnd = Math.max(...records.map((request) => Math.max(request.finished, request.firstToken || request.finished)));
+        if (state.tEnd <= state.t0) {
+          state.tEnd = state.t0 + 0.001;
+        }
+        state.viewStart = state.t0;
+        state.viewEnd = state.tEnd;
+        state.brush = null;
+        state.query = "";
+        state.sort = "arrival";
+        state.zoom = 1;
+        elements.searchInput.value = "";
+        elements.sortSelect.value = "arrival";
+        elements.zoomSlider.value = "100";
+        elements.zoomLabel.textContent = "1x";
+        updateConnectorTimestampDefinitions(records);
+
+        elements.emptyState.hidden = true;
+        elements.workspace.hidden = false;
+        const sizeText = fileSize >= 1024 * 1024
+          ? `${(fileSize / 1024 / 1024).toFixed(2)} MiB`
+          : `${(fileSize / 1024).toFixed(1)} KiB`;
+        elements.fileMeta.textContent = `${fileName} · ${formatInteger(records.length)} requests · ${sizeText}`;
+        elements.fileMeta.title = `${fileName} · ${sizeText}`;
+
+        if (errors.length) {
+          elements.parseNotice.hidden = false;
+          elements.parseNotice.textContent = `已导入 ${records.length} 条请求，跳过 ${errors.length} 条无效记录：${errors.slice(0, 3).join("；")}`;
+        } else {
+          elements.parseNotice.hidden = true;
+        }
+
+        updateSummary();
+        resetView();
+        renderAll();
+      }
+
+      async function loadFile(file) {
+        if (!file) {
+          return;
+        }
+        elements.fileMeta.textContent = `正在解析 ${file.name}`;
+        try {
+          const text = await file.text();
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const result = parseTraceText(text);
+          loadRecords(result.records, result.errors, file.name, file.size);
+        } catch (error) {
+          elements.fileMeta.textContent = `${file.name} 导入失败`;
+          window.alert(`导入失败：${error.message}`);
+        }
+      }
+
+      function openFilePicker() {
+        elements.fileInput.click();
+      }
+
+      elements.openFileButton.addEventListener("click", openFilePicker);
+      elements.emptyImportButton.addEventListener("click", openFilePicker);
+      elements.dropZone.addEventListener("click", (event) => {
+        if (!event.target.closest("button")) {
+          openFilePicker();
+        }
+      });
+
+      elements.fileInput.addEventListener("change", () => {
+        const file = elements.fileInput.files[0];
+        elements.fileInput.value = "";
+        loadFile(file);
+      });
+
+      ["dragenter", "dragover"].forEach((eventName) => {
+        window.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          elements.dragOverlay.classList.add("visible");
+          elements.dropZone.classList.add("drag-over");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((eventName) => {
+        window.addEventListener(eventName, (event) => {
+          event.preventDefault();
+          if (eventName === "dragleave" && event.relatedTarget) {
+            return;
+          }
+          elements.dragOverlay.classList.remove("visible");
+          elements.dropZone.classList.remove("drag-over");
+        });
+      });
+
+      window.addEventListener("drop", (event) => {
+        const file = event.dataTransfer?.files?.[0];
+        if (file) {
+          loadFile(file);
+        }
+      });
+
+      elements.searchInput.addEventListener("input", () => {
+        state.query = elements.searchInput.value;
+        renderAll();
+        elements.timelineViewport.scrollTop = 0;
+      });
+
+      elements.sortSelect.addEventListener("change", () => {
+        state.sort = elements.sortSelect.value;
+        renderAll();
+        elements.timelineViewport.scrollTop = 0;
+      });
+
+      renderTimestampControls();
+      elements.timestampOptions.addEventListener("change", (event) => {
+        const input = event.target.closest("input[data-timestamp-key]");
+        if (!input) {
+          return;
+        }
+        if (input.checked) {
+          state.visibleTimestampKeys.add(input.dataset.timestampKey);
+        } else {
+          state.visibleTimestampKeys.delete(input.dataset.timestampKey);
+        }
+        state.timestampSelectionVersion += 1;
+        state.navigatorCache = null;
+        renderCanvas();
+        renderNavigator();
+        renderRequestDetailWindow();
+      });
+      elements.selectAllTimestampsButton.addEventListener("click", () => {
+        setAllTimestampSelections(true);
+      });
+      elements.clearTimestampsButton.addEventListener("click", () => {
+        setAllTimestampSelections(false);
+      });
+
+      function setZoom(nextZoom, preview = false) {
+        const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+        const clampedZoom = Math.min(1024, Math.max(1, nextZoom));
+        const nextSpan = fullSpan / clampedZoom;
+        const center = (state.viewStart + state.viewEnd) / 2;
+        if (preview) {
+          previewViewWindow(center - nextSpan / 2, center + nextSpan / 2);
+          return;
+        }
+        setViewWindow(center - nextSpan / 2, center + nextSpan / 2);
+      }
+
+      elements.zoomSlider.addEventListener("input", () => {
+        setZoom(Number(elements.zoomSlider.value) / 100, true);
+      });
+      elements.zoomOutButton.addEventListener("click", () => setZoom(state.zoom / 1.5));
+      elements.zoomInButton.addEventListener("click", () => setZoom(state.zoom * 1.5));
+      elements.resetWindowButton.addEventListener("click", resetTimeWindow);
+
+      elements.navigatorCanvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || !state.records.length) {
+          return;
+        }
+        const width = elements.navigatorCanvas.getBoundingClientRect().width;
+        const x = navigatorPointerX(event);
+        const mode = isInsideNavigatorSelection(x, width) ? "pan" : "select";
+        state.brush = {
+          mode,
+          startX: x,
+          currentX: x,
+          originStart: state.viewStart,
+          originEnd: state.viewEnd
+        };
+        elements.navigatorCanvas.style.cursor = mode === "pan" ? "grabbing" : "crosshair";
+        try {
+          elements.navigatorCanvas.setPointerCapture(event.pointerId);
+        } catch {
+          // Pointer capture is unavailable for synthetic events.
+        }
+        renderNavigator();
+      });
+
+      elements.navigatorCanvas.addEventListener("pointermove", (event) => {
+        const width = elements.navigatorCanvas.getBoundingClientRect().width;
+        const x = navigatorPointerX(event);
+        if (!state.brush) {
+          elements.navigatorCanvas.style.cursor = isInsideNavigatorSelection(x, width)
+            ? "grab"
+            : "crosshair";
+          return;
+        }
+        state.brush.currentX = x;
+        if (state.brush.mode === "pan") {
+          const fullSpan = Math.max(0.001, state.tEnd - state.t0);
+          const viewSpan = Math.max(0.001, state.brush.originEnd - state.brush.originStart);
+          const delta = ((x - state.brush.startX) / Math.max(1, width - 16)) * fullSpan;
+          let nextStart = state.brush.originStart + delta;
+          nextStart = Math.max(state.t0, Math.min(state.tEnd - viewSpan, nextStart));
+          previewViewWindow(nextStart, nextStart + viewSpan);
+          return;
+        }
+        const startX = Math.min(state.brush.startX, x);
+        const endX = Math.max(state.brush.startX, x);
+        if (endX - startX >= 4) {
+          previewViewWindow(
+            navigatorTimeForX(startX, width),
+            navigatorTimeForX(endX, width)
+          );
+          return;
+        }
+        previewViewWindow(
+          state.brush.originStart,
+          state.brush.originEnd
+        );
+      });
+
+      function finishNavigatorBrush(event) {
+        if (!state.brush) {
+          return;
+        }
+        state.brush.currentX = navigatorPointerX(event);
+        if (state.brush.mode === "pan") {
+          cancelViewPreview();
+          state.brush = null;
+          elements.navigatorCanvas.style.cursor = "grab";
+          setViewWindow(state.viewStart, state.viewEnd, true, true);
+          return;
+        }
+        const startX = Math.min(state.brush.startX, state.brush.currentX);
+        const endX = Math.max(state.brush.startX, state.brush.currentX);
+        const width = elements.navigatorCanvas.getBoundingClientRect().width;
+        cancelViewPreview();
+        state.brush = null;
+
+        if (endX - startX < 4) {
+          const center = navigatorTimeForX((startX + endX) / 2, width);
+          const span = (state.tEnd - state.t0) / 8;
+          setViewWindow(center - span / 2, center + span / 2, true, true);
+        } else {
+          setViewWindow(
+            navigatorTimeForX(startX, width),
+            navigatorTimeForX(endX, width),
+            true,
+            true
+          );
+        }
+      }
+
+      elements.navigatorCanvas.addEventListener("pointerup", finishNavigatorBrush);
+      elements.navigatorCanvas.addEventListener("pointercancel", () => {
+        if (state.brush) {
+          state.viewStart = state.brush.originStart;
+          state.viewEnd = state.brush.originEnd;
+          syncZoomUI();
+          updateViewContext();
+        }
+        cancelViewPreview();
+        state.brush = null;
+        elements.navigatorCanvas.style.cursor = "crosshair";
+        renderCanvas();
+        renderNavigator();
+      });
+      elements.navigatorCanvas.addEventListener("pointerleave", () => {
+        if (!state.brush) {
+          elements.navigatorCanvas.style.cursor = "crosshair";
+        }
+      });
+      elements.navigatorCanvas.addEventListener("dblclick", resetTimeWindow);
+
+      elements.requestLabels.addEventListener("click", (event) => {
+        const detailButton = event.target.closest("[data-detail-index]");
+        const row = event.target.closest("[data-index]");
+        const target = detailButton || row;
+        if (!target) {
+          return;
+        }
+        const index = Number(target.dataset.detailIndex ?? target.dataset.index);
+        const request = state.filtered[index];
+        if (request) {
+          renderDetails(request);
+        }
+      });
+
+      function canvasPointerX(event) {
+        const rect = elements.canvas.getBoundingClientRect();
+        return Math.min(rect.width, Math.max(0, event.clientX - rect.left));
+      }
+
+      function updateCanvasBrushContext(brush) {
+        if (!brush?.active) {
+          return;
+        }
+        const width = elements.canvas.getBoundingClientRect().width;
+        const start = canvasTimeForX(Math.min(brush.startX, brush.currentX), width);
+        const end = canvasTimeForX(Math.max(brush.startX, brush.currentX), width);
+        elements.chartContext.textContent =
+          `框选 ${formatSeconds(start - state.t0)} - ${formatSeconds(end - state.t0)}`
+          + ` · ${formatSeconds(end - start)}`;
+      }
+
+      function finishCanvasBrush(event) {
+        const brush = state.canvasBrush;
+        if (!brush) {
+          return;
+        }
+        state.canvasBrush = null;
+        elements.canvas.style.cursor = "crosshair";
+        if (elements.canvas.hasPointerCapture?.(event.pointerId)) {
+          elements.canvas.releasePointerCapture(event.pointerId);
+        }
+        if (!brush.active) {
+          updateViewContext();
+          return;
+        }
+        const width = elements.canvas.getBoundingClientRect().width;
+        const startX = Math.min(brush.startX, brush.currentX);
+        const endX = Math.max(brush.startX, brush.currentX);
+        const start = canvasTimeForX(startX, width);
+        const end = canvasTimeForX(endX, width);
+        state.suppressCanvasClick = true;
+        window.setTimeout(() => {
+          state.suppressCanvasClick = false;
+        }, 0);
+        hideTooltip();
+        setViewWindow(start, end, true, true);
+      }
+
+      elements.canvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || !state.filtered.length) {
+          return;
+        }
+        const x = canvasPointerX(event);
+        state.suppressCanvasClick = false;
+        state.canvasBrush = {
+          pointerId: event.pointerId,
+          startX: x,
+          currentX: x,
+          active: false
+        };
+        elements.canvas.style.cursor = "crosshair";
+        if (elements.canvas.setPointerCapture) {
+          elements.canvas.setPointerCapture(event.pointerId);
+        }
+      });
+
+      elements.canvas.addEventListener("pointermove", (event) => {
+        const brush = state.canvasBrush;
+        if (!brush || brush.pointerId !== event.pointerId) {
+          return;
+        }
+        brush.currentX = canvasPointerX(event);
+        if (Math.abs(brush.currentX - brush.startX) >= 4) {
+          brush.active = true;
+        }
+        if (!brush.active) {
+          return;
+        }
+        hideTooltip();
+        elements.canvas.style.cursor = "ew-resize";
+        updateCanvasBrushContext(brush);
+        if (canvasBrushFrame === null) {
+          canvasBrushFrame = window.requestAnimationFrame(() => {
+            canvasBrushFrame = null;
+            if (state.canvasBrush?.active) {
+              renderCanvas();
+            }
+          });
+        }
+        event.preventDefault();
+      });
+
+      elements.canvas.addEventListener("pointerup", finishCanvasBrush);
+      elements.canvas.addEventListener("pointercancel", (event) => {
+        const brush = state.canvasBrush;
+        state.canvasBrush = null;
+        elements.canvas.style.cursor = "crosshair";
+        if (brush && elements.canvas.hasPointerCapture?.(event.pointerId)) {
+          elements.canvas.releasePointerCapture(event.pointerId);
+        }
+        updateViewContext();
+        renderCanvas();
+      });
+
+      elements.canvas.addEventListener("mousemove", (event) => {
+        if (state.canvasBrush?.active) {
+          hideTooltip();
+          return;
+        }
+        const point = canvasCoordinates(event);
+        const hit = findHit(point.x, point.y);
+        if (!hit) {
+          elements.canvas.style.cursor = "default";
+          hideTooltip();
+          return;
+        }
+        elements.canvas.style.cursor = hit.type === "row" ? "default" : "pointer";
+        if (hit.type === "timestamp") {
+          showTooltip(hit.request, hit.timestampEvent, "timestamp", event.clientX, event.clientY);
+        } else {
+          showTooltip(hit.request, null, "row", event.clientX, event.clientY);
+        }
+      });
+
+      elements.canvas.addEventListener("mouseleave", () => {
+        elements.canvas.style.cursor = "default";
+        hideTooltip();
+      });
+      elements.canvas.addEventListener("click", (event) => {
+        if (state.suppressCanvasClick) {
+          state.suppressCanvasClick = false;
+          return;
+        }
+        if (!state.filtered.length) {
+          return;
+        }
+        const point = canvasCoordinates(event);
+        const hit = findHit(point.x, point.y);
+        if (hit?.request) {
+          renderDetails(hit.request);
+        }
+      });
+
+      elements.closeDialogButton.addEventListener("click", () => {
+        elements.detailsDialog.close();
+      });
+      elements.detailsDialog.addEventListener("click", (event) => {
+        if (event.target === elements.detailsDialog) {
+          elements.detailsDialog.close();
+        }
+      });
+      elements.detailsDialog.addEventListener("close", () => {
+        state.requestDetailWindow = null;
+        hideTooltip();
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        hideTooltip();
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          if (state.records.length) {
+            renderCanvas();
+            renderNavigator();
+            renderRequestDetailWindow();
+          }
+        }, 120);
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
+          event.preventDefault();
+          openFilePicker();
+        }
+      });
+
+      window.traceViewer = {
+        loadText(text, fileName = "pasted.jsonl", fileSize = new Blob([text]).size) {
+          const result = parseTraceText(text);
+          loadRecords(result.records, result.errors, fileName, fileSize);
+          return {
+            records: result.records.length,
+            skipped: result.errors.length
+          };
+        },
+        loadFile,
+        setRelativeWindow(startSeconds, endSeconds) {
+          setViewWindow(state.t0 + startSeconds, state.t0 + endSeconds, true, true);
+          return this.getState();
+        },
+        resetWindow: resetTimeWindow,
+        getState() {
+          return {
+            records: state.records.length,
+            filtered: state.filtered.length,
+            t0: state.t0,
+            tEnd: state.tEnd,
+            viewStart: state.viewStart,
+            viewEnd: state.viewEnd,
+            viewStartRelative: state.viewStart - state.t0,
+            viewEndRelative: state.viewEnd - state.t0,
+            zoom: state.zoom,
+            visibleTimestamps: [...state.visibleTimestampKeys],
+            connectorTimestamps: state.connectorTimestampDefinitions.map((definition) => ({
+              key: definition.key,
+              label: definition.label,
+              scope: definition.connectorScope,
+              interface: definition.interfaceName,
+              eventKind: definition.eventKind
+            }))
+          };
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
