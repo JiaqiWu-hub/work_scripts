@@ -40,7 +40,7 @@
         "type": "prometheus",
         "uid": "cf5zm84e41v5se"
       },
-      "description": "TTFT、请求排队、Prefill 和入队前延迟的平均值。入队前延迟按 TTFT - Queue - Prefill 计算，负值按 0 展示；四条曲线均由对应 histogram 的 _sum / _count 计算，指标单位均为秒。",
+      "description": "TTFT、请求排队和 Prefill 的平均值。三条曲线均由对应 histogram 的 _sum / _count 计算，指标单位均为秒。",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -135,11 +135,6 @@
           "expr": "sum(rate(vllm:request_prefill_time_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum(rate(vllm:request_prefill_time_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
           "legendFormat": "Prefill",
           "refId": "C"
-        },
-        {
-          "expr": "clamp_min((sum(rate(vllm:time_to_first_token_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:time_to_first_token_seconds_count{service_name=~\"$service_name\"}[$__rate_interval])), 1e-9)) - (sum(rate(vllm:request_queue_time_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_queue_time_seconds_count{service_name=~\"$service_name\"}[$__rate_interval])), 1e-9)) - (sum(rate(vllm:request_prefill_time_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / clamp_min(sum(rate(vllm:request_prefill_time_seconds_count{service_name=~\"$service_name\"}[$__rate_interval])), 1e-9)), 0)",
-          "legendFormat": "入队前延迟",
-          "refId": "D"
         }
       ],
       "title": "TTFT均值拆解",
@@ -356,12 +351,381 @@
       "type": "timeseries"
     },
     {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf5zm84e41v5se"
+      },
+      "description": "vLLM 请求级分段时延均值。各段均按 histogram 的 rate(sum)/rate(count) 计算。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "耗时",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 9
+      },
+      "id": 201,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.1",
+      "targets": [
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_frontend_preprocess_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_frontend_preprocess_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求预处理",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_queue_remote_kv_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_queue_remote_kv_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求排队（等异步kv加载）",
+          "refId": "B"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_queue_capacity_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_queue_capacity_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求排队（等运行容量）",
+          "refId": "C"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_queue_constraint_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_queue_constraint_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求排队（等其他约束）",
+          "refId": "D"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_queue_ready_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_queue_ready_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求排队（等下一轮调度）",
+          "refId": "E"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_scheduler_dispatch_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_scheduler_dispatch_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求分发到 Worker 前",
+          "refId": "F"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_prefill_forward_active_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_prefill_forward_active_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "请求计算",
+          "refId": "G"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "step内准备和step间等待",
+          "refId": "H"
+        },
+        {
+          "expr": "sum by (service_name) (rate(vllm:request_first_token_postprocess_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_first_token_postprocess_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
+          "legendFormat": "首token输出处理",
+          "refId": "I"
+        }
+      ],
+      "title": "vllm分段均值拆解（请求级）",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf5zm84e41v5se"
+      },
+      "description": "vLLM 请求级分段时延 P99。各段均按 histogram_quantile(0.99) 计算。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "耗时",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 9
+      },
+      "id": 202,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.1",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_frontend_preprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求预处理",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_queue_remote_kv_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等异步kv加载）",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_queue_capacity_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等运行容量）",
+          "refId": "C"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_queue_constraint_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等其他约束）",
+          "refId": "D"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_queue_ready_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等下一轮调度）",
+          "refId": "E"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_scheduler_dispatch_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求分发到 Worker 前",
+          "refId": "F"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_prefill_forward_active_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求计算",
+          "refId": "G"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "step内准备和step间等待",
+          "refId": "H"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_first_token_postprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "首token输出处理",
+          "refId": "I"
+        }
+      ],
+      "title": "vllm分段P99拆解（请求级）",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cf5zm84e41v5se"
+      },
+      "description": "vLLM 请求级分段时延 P9999（99.99%）。各段均按 histogram_quantile(0.9999) 计算。",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "耗时",
+            "axisPlacement": "auto",
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "gradientMode": "none",
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "decimals": 3,
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 9
+      },
+      "id": 203,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "pluginVersion": "12.2.1",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_frontend_preprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求预处理",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_queue_remote_kv_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等异步kv加载）",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_queue_capacity_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等运行容量）",
+          "refId": "C"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_queue_constraint_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等其他约束）",
+          "refId": "D"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_queue_ready_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求排队（等下一轮调度）",
+          "refId": "E"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_scheduler_dispatch_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求分发到 Worker 前",
+          "refId": "F"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_prefill_forward_active_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "请求计算",
+          "refId": "G"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "step内准备和step间等待",
+          "refId": "H"
+        },
+        {
+          "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_first_token_postprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
+          "legendFormat": "首token输出处理",
+          "refId": "I"
+        }
+      ],
+      "title": "vllm分段P9999拆解（请求级）",
+      "type": "timeseries"
+    },
+    {
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 9
+        "y": 17
       },
       "id": 200,
       "panels": [],
@@ -432,7 +796,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 10
+        "y": 18
       },
       "id": 302,
       "options": {
@@ -485,7 +849,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 18
+        "y": 26
       },
       "id": 1100,
       "panels": [],
@@ -516,7 +880,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 19
+        "y": 27
       },
       "id": 1101,
       "options": {
@@ -581,7 +945,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 19
+        "y": 27
       },
       "id": 1102,
       "options": {
@@ -621,7 +985,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 27
+        "y": 35
       },
       "id": 800,
       "panels": [
@@ -687,7 +1051,7 @@
             "h": 9,
             "w": 8,
             "x": 0,
-            "y": 41
+            "y": 49
           },
           "id": 801,
           "options": {
@@ -887,7 +1251,7 @@
             "h": 9,
             "w": 8,
             "x": 8,
-            "y": 41
+            "y": 49
           },
           "id": 851,
           "options": {
@@ -1087,7 +1451,7 @@
             "h": 9,
             "w": 8,
             "x": 16,
-            "y": 41
+            "y": 49
           },
           "id": 861,
           "options": {
@@ -1287,7 +1651,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 50
+            "y": 58
           },
           "id": 802,
           "options": {
@@ -1464,7 +1828,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 50
+            "y": 58
           },
           "id": 852,
           "options": {
@@ -1641,7 +2005,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 50
+            "y": 58
           },
           "id": 862,
           "options": {
@@ -1818,7 +2182,7 @@
             "h": 8,
             "w": 8,
             "x": 0,
-            "y": 58
+            "y": 66
           },
           "id": 803,
           "options": {
@@ -1969,7 +2333,7 @@
             "h": 8,
             "w": 8,
             "x": 8,
-            "y": 58
+            "y": 66
           },
           "id": 853,
           "options": {
@@ -2120,7 +2484,7 @@
             "h": 8,
             "w": 8,
             "x": 16,
-            "y": 58
+            "y": 66
           },
           "id": 863,
           "options": {
@@ -2219,7 +2583,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 28
+        "y": 36
       },
       "id": 400,
       "panels": [
@@ -2285,7 +2649,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 34
+            "y": 42
           },
           "id": 1105,
           "options": {
@@ -2419,7 +2783,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 34
+            "y": 42
           },
           "id": 1106,
           "options": {
@@ -2553,7 +2917,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 42
+            "y": 50
           },
           "id": 1107,
           "options": {
@@ -2664,7 +3028,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 42
+            "y": 50
           },
           "id": 1108,
           "options": {
@@ -2794,7 +3158,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 37
       },
       "id": 1200,
       "panels": [
@@ -2860,7 +3224,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 90
+            "y": 98
           },
           "id": 1201,
           "options": {
@@ -2958,7 +3322,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 90
+            "y": 98
           },
           "id": 1202,
           "options": {
@@ -3056,7 +3420,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 98
+            "y": 106
           },
           "id": 1203,
           "options": {
@@ -3180,7 +3544,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 98
+            "y": 106
           },
           "id": 1204,
           "options": {
@@ -3238,7 +3602,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 38
       },
       "id": 500,
       "panels": [
@@ -3304,7 +3668,7 @@
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 43
+            "y": 51
           },
           "id": 711,
           "options": {
@@ -3426,7 +3790,7 @@
             "h": 8,
             "w": 12,
             "x": 12,
-            "y": 43
+            "y": 51
           },
           "id": 501,
           "options": {
@@ -3512,5 +3876,5 @@
   "timezone": "Asia/Shanghai",
   "title": "LMCache_TTFT_Analysis",
   "uid": "ttft-analysis",
-  "version": 132
+  "version": 138
 }
