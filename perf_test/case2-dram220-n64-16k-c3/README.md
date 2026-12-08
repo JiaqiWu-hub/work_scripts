@@ -2,9 +2,9 @@
 
 English | [中文](README.zh-CN.md)
 
-Compare LMCache and YRCache with a 220 GiB DRAM cache on each backend. Send 64 requests with 16,384 input tokens each, concurrency 3, an output length setting of 100 tokens and seed 42. Run each backend separately. The first pass populates the disk cache. Restart the services to release CPU and GPU cache state, then replay the same requests to measure local disk hits.
+Compare LMCache and YRCache with a 220 GiB DRAM cache on each backend. Send 64 requests with 16,384 input tokens each, concurrency 3, an output length setting of 1 token and seed 42. Run each backend separately. The first pass populates the disk cache. Restart the services to release CPU and GPU cache state, then replay the same requests to measure local disk hits.
 
-The workload represents about 193.17 GiB of KV data at 192 KiB/token. Check eviction counters for the no-eviction condition and disk hits after restart. YRCache uses 16 workers and the LMCache L2 adapter uses 8. On host 85, the launchers invoke the virtual environment interpreter explicitly because its console scripts still reference the old installation path.
+The workload represents approximately 192 GiB of input KV at 192 KiB/token, or approximately 192.01 GiB including 1 output token per request. Check eviction counters for the no-eviction condition and disk hits after restart. YRCache uses 16 workers and the LMCache L2 adapter uses 8. On host 85, the launchers invoke the virtual environment interpreter explicitly because its console scripts still reference the old installation path.
 
 ## Before you start
 

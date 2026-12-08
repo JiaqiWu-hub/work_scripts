@@ -21,13 +21,13 @@ TOKENIZER=/workspaces/modelscope-yrcache/modelscope/deepseek-ai/DeepSeek-R1-Dist
 #   name         用例描述(如 small/large/xlarge), 用于日志、结果目录名和汇总表
 #   parallel     并发度
 #   prompt_len   请求总输入长度(token)
-#   out_tokens   输出token数(取 min=out*0.8, max=out)
+#   out_tokens   输出 token 数(min=max=out_tokens)
 #   hit_pct      期望命中率(%), 自动换算 prefix_len
 #   number       请求数
 #   prefix_count 前缀池大小(可选, 缺省 = number; 每条请求用前缀池第 i%prefix_count 条,
 #                =number 时每请求独占一条前缀, =1 时全部共享一条)
 CASES=(
-  "large,3,16000,200,60,32"
+  "large,3,16000,1,60,32"
 )
 
 CHUNK_SIZE=256            # YRCache chunk 大小, prefix_len 向下取整到它的倍数 (整块命中)
@@ -71,7 +71,7 @@ populate() {
     run --url "$ENDPOINT" --model "$MODEL" --api openai --dataset random \
         --tokenizer-path "$TOKENIZER" \
         --parallel "$parallel" --number "$number" \
-        --max-tokens "$out_tokens" --min-tokens $(( out_tokens * 8 / 10 )) \
+        --max-tokens "$out_tokens" --min-tokens "$out_tokens" \
         --seed "$seed" --dataset-offset 0 \
         --prefix-length "$prefix_len" --prefix-count "$pcount" \
         --min-prompt-length "$tail_len" --max-prompt-length $(( tail_len + 20 ))  \
@@ -84,7 +84,7 @@ flush() {
     run --url "$ENDPOINT" --model "$MODEL" --api openai --dataset random \
         --tokenizer-path "$TOKENIZER" \
         --parallel "$FLUSH_PARALLEL" --number "$FLUSH_NUMBER" \
-        --max-tokens 200 --min-tokens 160 \
+        --max-tokens 1 --min-tokens 1 \
         --seed "$seed" --dataset-offset 0 \
         --min-prompt-length "$FLUSH_PROMPT" --max-prompt-length "$FLUSH_PROMPT" \
         --outputs-dir "$RESULTS/matrix-flush-seed$seed"
@@ -96,7 +96,7 @@ verify() {
     run --url "$ENDPOINT" --model "$MODEL" --api openai --dataset random \
         --tokenizer-path "$TOKENIZER" \
         --parallel "$parallel" --number "$number" \
-        --max-tokens "$out_tokens" --min-tokens $(( out_tokens * 8 / 10 )) \
+        --max-tokens "$out_tokens" --min-tokens "$out_tokens" \
         --seed "$seed" --dataset-offset "$offset" \
         --prefix-length "$prefix_len" --prefix-count "$pcount" \
         --min-prompt-length "$tail_len" --max-prompt-length $(( tail_len + 20 )) \

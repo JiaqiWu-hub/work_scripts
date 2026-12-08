@@ -8,13 +8,13 @@
 
 | 参数 | LMCache | YRCache |
 | --- | --- | --- |
-| EvalScope 负载 | 64 个不同请求，每个输入 16,384、输出 100 tokens，并发 3，seed 42 | 相同 |
+| EvalScope 负载 | 64 个不同请求，每个输入 16,384、输出 1 token，并发 3，seed 42 | 相同 |
 | 模型 | DeepSeek-R1-Distill-Qwen-14B，BF16，GPU 0，TP=1，服务名 `deepseek-14b` | 相同 |
 | 内存缓存 | L1 220 GiB，LRU，95% 水位触发驱逐（209 GiB） | 内存上限 232 GiB，预留 12 GiB，LRU 可用 220 GiB |
 | chunk / 本地盘 I/O worker | 256 tokens / `fs_native.num_workers=16` | 256 tokens / `nr_workers=16` |
 | 其他影响对比的设置 | 本地盘启用，Direct I/O；LMCache 服务绑定 NUMA 0；vLLM 前缀缓存沿用 0.24.0 默认值（开） | 本地盘启用，Direct I/O，10 个数据文件；共享存储关闭；启动脚本未绑定 NUMA；vLLM 前缀缓存显式关闭 |
 
-每个输入正好有 64 个完整 chunk。按此模型每 token 的 KV 为 192 KiB 估算，64 个输入共 **1,048,576 tokens，约 192 GiB**。计入 100 个输出 token 后的理论总量约 193.17 GiB。全命中验收只统计重放请求的输入 KV，输出由模型当轮生成。
+每个输入正好有 64 个完整 chunk。按此模型每 token 的 KV 为 192 KiB 估算，64 个输入共 **1,048,576 tokens，约 192 GiB**。计入每个请求 1 个输出 token 后的理论总量约 192.01 GiB。全命中验收只统计重放请求的输入 KV，输出由模型当轮生成。
 
 ## 准备
 
