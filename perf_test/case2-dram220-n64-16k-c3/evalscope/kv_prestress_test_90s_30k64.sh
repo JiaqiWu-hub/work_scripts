@@ -9,8 +9,8 @@ TEST_URL="http://192.168.255.85:8000/v1/chat/completions"
 MODEL="deepseek-14b"
 TOKENIZER_PATH="/workspaces/modelscope-yrcache/modelscope/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B"
 
-MIN_TOKENS=100
-MAX_TOKENS=100
+MIN_TOKENS=1
+MAX_TOKENS=1
 
 # 预热: 重启模型后组件加载, 2并发10个8k请求
 WARMUP_PARALLEL=2
@@ -83,8 +83,8 @@ KV cache 预埋 + 缓存命中性能测试
   --test-url URL         测试地址, 默认 http://192.168.255.85:8000/v1/chat/completions
   --model NAME           模型名, 默认 deepseek-70b
   --tokenizer-path PATH  tokenizer 路径
-  --min-tokens N         输出 token 下限, 默认 100
-  --max-tokens N         输出 token 上限, 默认 100
+  --min-tokens N         输出 token 下限, 默认 1
+  --max-tokens N         输出 token 上限, 默认 1
   --skip-warmup          跳过预热
   --skip-prestress       跳过预埋 (已预埋过时使用)
   --only-prestress       仅预热+预埋, 不跑测试矩阵

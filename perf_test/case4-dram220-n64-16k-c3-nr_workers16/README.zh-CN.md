@@ -4,11 +4,11 @@
 
 两种后端均配置 220 GiB 内存缓存。
 
-测试 LMCache、YRCache 在 **64 个请求、每个请求输入 16K（16384）tokens、3 并发**场景下全部命中本地盘缓存的性能。输出长度参数为 100 tokens，随机种子为 42。
+测试 LMCache、YRCache 在 **64 个请求、每个请求输入 16K（16384）tokens、3 并发**场景下全部命中本地盘缓存的性能。输出长度参数为 1 token，随机种子为 42。
 
 两种后端分别执行：**清空测试盘缓存 → 启动服务 → 第一轮填充缓存 → 停止服务 → 保留盘数据重启 → 第二轮正式测试**。
 
-按每 token 192 KiB 估算，本用例 KV 数据约 193.17 GiB。用淘汰计数确认无内存淘汰，重启后核对本地盘命中。两种后端均配置 16 个 worker。YRCache 在 `yrcache/yrcache.yaml` 中设置 `nr_workers: 16`，LMCache L2 适配器在 `lmcache/start_lmcache.sh` 中设置 `num_workers: 16`。85 上已迁移的虚拟环境入口仍引用旧解释器路径，用例脚本显式调用 /test/venv/bin/python3。
+按每 token 192 KiB 估算，本用例输入 KV 约 192 GiB；计入每个请求 1 个输出 token 后约 192.01 GiB。用淘汰计数确认无内存淘汰，重启后核对本地盘命中。两种后端均配置 16 个 worker。YRCache 在 `yrcache/yrcache.yaml` 中设置 `nr_workers: 16`，LMCache L2 适配器在 `lmcache/start_lmcache.sh` 中设置 `num_workers: 16`。85 上已迁移的虚拟环境入口仍引用旧解释器路径，用例脚本显式调用 /test/venv/bin/python3。
 
 ## 1. 环境和目录
 

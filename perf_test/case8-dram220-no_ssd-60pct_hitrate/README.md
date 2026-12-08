@@ -11,7 +11,7 @@ Compare LMCache and YRCache using vLLM at TP=1 with SSD KV caching disabled. Run
 | Workload | `large` in `evalscope/hitrate-test.sh` |
 | Populate and verify | 32 requests per phase at concurrency 3 |
 | Input length | 16,000 tokens configured per request |
-| Output length | 160 to 200 tokens |
+| Output length | 1 token |
 | Target prefix hit rate | 60% before alignment |
 | Expected hit rate in the report | 59.2% after alignment |
 | Verification rounds | 1 |

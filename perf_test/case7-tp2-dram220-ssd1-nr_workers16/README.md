@@ -30,7 +30,7 @@ find /test/data_disk_1/case7-yrcache -xdev -mindepth 1 -delete
 
 | Script in `evalscope/` | Requests | Input tokens per request | Concurrency | Configured output tokens | Seed |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `n64-16k-c3-prestress_test.sh` | 64 | 16,384 | 3 | 100 | 42 |
+| `n64-16k-c3-prestress_test.sh` | 64 | 16,384 | 3 | 1 | 42 |
 | `n2-127k-c2-prestress_test.sh` | 2 | 130,048 | 2 | 1 | 45 |
 | `n4-64k-c4-prestress_test.sh` | 4 | 65,536 | 4 | 1 | 44 |
 | `n8-32k-c8-prestress_test.sh` | 8 | 32,768 | 8 | 1 | 43 |

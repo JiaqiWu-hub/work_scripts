@@ -9,8 +9,8 @@ TEST_URL="http://127.0.0.1:8000/v1/chat/completions"
 MODEL="deepseek-14b"
 TOKENIZER_PATH="/workspaces/modelscope-yrcache/modelscope/deepseek-ai/DeepSeek-R1-Distill-Qwen-14B"
 
-MIN_TOKENS=100
-MAX_TOKENS=100
+MIN_TOKENS=1
+MAX_TOKENS=1
 
 # 可选的组件预热，默认跳过。
 WARMUP_PARALLEL=2
@@ -55,15 +55,15 @@ show_help() {
 用法: bash n64-16k-c3-prestress_test.sh [选项]
 
 Case 6 默认向 deepseek-14b 发送 64 个请求，并发 3，随机种子为 42。
-每个请求输入 16,384 tokens，输出长度设为 100 tokens。服务保持运行，连续执行
+每个请求输入 16,384 tokens，输出长度设为 1 token。服务保持运行，连续执行
 两遍相同命令，第一遍填充缓存，第二遍测量。每遍只运行一个场景，没有场景间等待。
 
 选项:
   --test-url URL         压测地址，默认 http://127.0.0.1:8000/v1/chat/completions
   --model NAME           模型名，默认 deepseek-14b
   --tokenizer-path PATH  tokenizer 路径
-  --min-tokens N         输出 token 下限，默认 100
-  --max-tokens N         输出 token 上限，默认 100
+  --min-tokens N         输出 token 下限，默认 1
+  --max-tokens N         输出 token 上限，默认 1
   --warmup-url URL       组件预热地址，默认 http://127.0.0.1:8000/v1/chat/completions
   --prestress-url URL    多场景预埋地址，默认 http://127.0.0.1:8000/v1/chat/completions
   --skip-warmup          跳过组件预热（默认）

@@ -2,7 +2,7 @@
 
 English | [中文](README.zh-CN.md)
 
-Compare LMCache and YRCache with a 100G DRAM cache on each backend. Send 64 requests with 16,384 input tokens each, concurrency 3, an output length setting of 100 tokens and seed 42. Run each backend separately. The first pass populates the disk cache. Restart the services to release CPU and GPU cache state, then replay the same requests to measure local disk hits.
+Compare LMCache and YRCache with a 100G DRAM cache on each backend. Send 64 requests with 16,384 input tokens each, concurrency 3, an output length setting of 1 token and seed 42. Run each backend separately. The first pass populates the disk cache. Restart the services to release CPU and GPU cache state, then replay the same requests to measure local disk hits.
 
 ## Before you start
 

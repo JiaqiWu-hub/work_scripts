@@ -8,7 +8,7 @@ Compare mean time to first token (TTFT) and total throughput when **64 requests 
 
 | Setting | LMCache | YRCache |
 | --- | --- | --- |
-| EvalScope workload | 64 distinct requests, 16,384 input and 100 output tokens each, concurrency 3, seed 42 | Same |
+| EvalScope workload | 64 distinct requests, 16,384 input and 1 output token each, concurrency 3, seed 42 | Same |
 | Model | DeepSeek-R1-Distill-Qwen-14B, BF16, GPU 0, TP=1, served as `deepseek-14b` | Same |
 | Host cache | 220 GiB L1, LRU, eviction triggered at 95% (209 GiB) | 232 GiB limit, 12 GiB reserved, 220 GiB available to the LRU |
 | Chunk size | 256 tokens | 256 tokens |
@@ -16,7 +16,7 @@ Compare mean time to first token (TTFT) and total throughput when **64 requests 
 | Workers | Local disk I/O workers: N/A | `nr_workers=16` storage workers |
 | Placement and vLLM prefix caching | LMCache is bound to NUMA node 0. vLLM prefix caching uses the 0.24.0 default (on). | The launcher sets no NUMA binding and explicitly disables vLLM prefix caching. |
 
-Each prompt contains 64 complete chunks. At 192 KiB of KV per token for this model, the 64 prompts contain **1,048,576 tokens, or approximately 192 GiB of KV**. The theoretical total including 100 output tokens per request is 193.17 GiB. Count only replayed input KV when checking the hit rate. The model generates the output tokens during each pass.
+Each prompt contains 64 complete chunks. At 192 KiB of KV per token for this model, the 64 prompts contain **1,048,576 tokens, or approximately 192 GiB of KV**. The theoretical total including 1 output token per request is approximately 192.01 GiB. Count only replayed input KV when checking the hit rate. The model generates the output token during each pass.
 
 ## Prepare
 
