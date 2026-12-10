@@ -728,7 +728,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 0,
         "y": 14
@@ -776,22 +776,22 @@
         },
         {
           "expr": "sum by (service_name) (rate(vllm:request_scheduler_dispatch_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_scheduler_dispatch_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
-          "legendFormat": "请求分发到 Worker 前",
+          "legendFormat": "Prefill（分发到 Worker 前）",
           "refId": "F"
         },
         {
           "expr": "sum by (service_name) (rate(vllm:request_prefill_forward_active_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_prefill_forward_active_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
-          "legendFormat": "请求计算",
+          "legendFormat": "Prefill（GPU 计算）",
           "refId": "G"
         },
         {
           "expr": "sum by (service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
-          "legendFormat": "step内准备和step间等待",
+          "legendFormat": "Prefill（step 内准备和 step 间等待）",
           "refId": "H"
         },
         {
           "expr": "sum by (service_name) (rate(vllm:request_first_token_postprocess_seconds_sum{service_name=~\"$service_name\"}[$__rate_interval])) / sum by (service_name) (rate(vllm:request_first_token_postprocess_seconds_count{service_name=~\"$service_name\"}[$__rate_interval]))",
-          "legendFormat": "首token输出处理",
+          "legendFormat": "Prefill（首 token 输出处理）",
           "refId": "I"
         }
       ],
@@ -862,7 +862,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 8,
         "y": 14
@@ -910,22 +910,22 @@
         },
         {
           "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_scheduler_dispatch_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "请求分发到 Worker 前",
+          "legendFormat": "Prefill（分发到 Worker 前）",
           "refId": "F"
         },
         {
           "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_prefill_forward_active_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "请求计算",
+          "legendFormat": "Prefill（GPU 计算）",
           "refId": "G"
         },
         {
           "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "step内准备和step间等待",
+          "legendFormat": "Prefill（step 内准备和 step 间等待）",
           "refId": "H"
         },
         {
           "expr": "histogram_quantile(0.99, sum by (le, service_name) (rate(vllm:request_first_token_postprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "首token输出处理",
+          "legendFormat": "Prefill（首 token 输出处理）",
           "refId": "I"
         }
       ],
@@ -996,7 +996,7 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 16,
         "y": 14
@@ -1044,22 +1044,22 @@
         },
         {
           "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_scheduler_dispatch_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "请求分发到 Worker 前",
+          "legendFormat": "Prefill（分发到 Worker 前）",
           "refId": "F"
         },
         {
           "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_prefill_forward_active_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "请求计算",
+          "legendFormat": "Prefill（GPU 计算）",
           "refId": "G"
         },
         {
           "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_prefill_inter_step_gap_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "step内准备和step间等待",
+          "legendFormat": "Prefill（step 内准备和 step 间等待）",
           "refId": "H"
         },
         {
           "expr": "histogram_quantile(0.9999, sum by (le, service_name) (rate(vllm:request_first_token_postprocess_seconds_bucket{service_name=~\"$service_name\"}[$__rate_interval])))",
-          "legendFormat": "首token输出处理",
+          "legendFormat": "Prefill（首 token 输出处理）",
           "refId": "I"
         }
       ],
@@ -1072,7 +1072,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 24
       },
       "id": 3,
       "panels": [],
@@ -1146,7 +1146,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 25
       },
       "id": 120,
       "options": {
@@ -1184,7 +1184,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 31
+        "y": 33
       },
       "id": 4,
       "panels": [],
@@ -1213,7 +1213,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 32
+        "y": 34
       },
       "id": 130,
       "options": {
@@ -1274,7 +1274,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 32
+        "y": 34
       },
       "id": 131,
       "options": {
@@ -1330,7 +1330,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 32
+        "y": 34
       },
       "id": 133,
       "options": {
@@ -1370,7 +1370,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 42
       },
       "id": 5,
       "panels": [],
@@ -1399,7 +1399,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 41
+        "y": 43
       },
       "id": 140,
       "options": {
@@ -1485,7 +1485,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 41
+        "y": 43
       },
       "id": 141,
       "options": {
@@ -1571,7 +1571,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 41
+        "y": 43
       },
       "id": 142,
       "options": {
@@ -1654,17 +1654,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 11,
         "w": 8,
         "x": 0,
-        "y": 49
+        "y": 51
       },
       "id": 143,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -1790,17 +1791,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 11,
         "w": 8,
         "x": 8,
-        "y": 49
+        "y": 51
       },
       "id": 144,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -1926,17 +1928,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 11,
         "w": 8,
         "x": 16,
-        "y": 49
+        "y": 51
       },
       "id": 145,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -2062,17 +2065,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 0,
-        "y": 57
+        "y": 62
       },
       "id": 150,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -2193,17 +2197,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 8,
-        "y": 57
+        "y": 62
       },
       "id": 151,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -2324,17 +2329,18 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 8,
         "x": 16,
-        "y": 57
+        "y": 62
       },
       "id": 152,
       "options": {
         "legend": {
           "displayMode": "list",
           "placement": "bottom",
-          "showLegend": true
+          "showLegend": true,
+          "maxHeight": "30%"
         },
         "tooltip": {
           "mode": "multi",
@@ -2458,7 +2464,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 65
+        "y": 72
       },
       "id": 160,
       "options": {
@@ -2589,7 +2595,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 65
+        "y": 72
       },
       "id": 161,
       "options": {
@@ -2720,7 +2726,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 65
+        "y": 72
       },
       "id": 162,
       "options": {
@@ -2835,7 +2841,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 73
+        "y": 80
       },
       "id": 8,
       "panels": [],
@@ -2864,7 +2870,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 74
+        "y": 81
       },
       "id": 170,
       "options": {
@@ -2935,7 +2941,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 74
+        "y": 81
       },
       "id": 171,
       "options": {
@@ -3003,10 +3009,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 12,
         "x": 0,
-        "y": 82
+        "y": 89
       },
       "id": 172,
       "options": {
@@ -3040,7 +3046,7 @@
         "type": "prometheus",
         "uid": "cf5zm84e41v5se"
       },
-      "description": "本地 SSD 与 H2D 的在途并发数：SSD 按 read/write 分列，H2D 按 request/chunk 分列。",
+      "description": "悬停在同一采样点可对照本地 SSD 的 chunk 数和请求数。同一 worker、同一来源内，一个请求即使同时处理多个 chunk 也只计一次。SSD 当前值按服务和读写方向汇总。SSD 请求峰值取该方向各 worker、各来源在采集窗口内上报的最大值。SSD chunk 峰值也按服务和读写方向取各 worker、各来源窗口峰值中的最大值。H2D 显示在途请求数与 chunk 数及其峰值。",
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -3054,10 +3060,10 @@
         "overrides": []
       },
       "gridPos": {
-        "h": 8,
+        "h": 10,
         "w": 12,
         "x": 12,
-        "y": 82
+        "y": 89
       },
       "id": 173,
       "options": {
@@ -3074,42 +3080,66 @@
       "targets": [
         {
           "expr": "sum by (service_name) (yrcache_engine_ssd_io_concurrency{service_name=~\"$service_name\",op=\"read\"})",
-          "legendFormat": "本地SSD read 并发数",
+          "legendFormat": "本地SSD read 正在处理的chunk数",
           "refId": "A"
         },
         {
+          "expr": "sum by (service_name) (yrcache_engine_ssd_io_request_concurrency{service_name=~\"$service_name\",op=\"read\"})",
+          "legendFormat": "本地SSD read 正在处理的请求数",
+          "refId": "I"
+        },
+        {
           "expr": "sum by (service_name) (yrcache_engine_ssd_io_concurrency{service_name=~\"$service_name\",op=\"write\"})",
-          "legendFormat": "本地SSD write 并发数",
+          "legendFormat": "本地SSD write 正在处理的chunk数",
           "refId": "B"
         },
         {
-          "expr": "sum by (service_name) (yrcache_engine_ssd_io_concurrency_window_peak{service_name=~\"$service_name\",op=\"read\"})",
-          "legendFormat": "本地SSD read 峰值并发数",
+          "expr": "sum by (service_name) (yrcache_engine_ssd_io_request_concurrency{service_name=~\"$service_name\",op=\"write\"})",
+          "legendFormat": "本地SSD write 正在处理的请求数",
+          "refId": "J"
+        },
+        {
+          "editorMode": "code",
+          "expr": "max by (service_name) (yrcache_engine_ssd_io_concurrency_window_peak{service_name=~\"$service_name\",op=\"read\"})",
+          "legendFormat": "{{service_name}} SSD read chunk 并发峰值",
+          "range": true,
           "refId": "C"
         },
         {
-          "expr": "sum by (service_name) (yrcache_engine_ssd_io_concurrency_window_peak{service_name=~\"$service_name\",op=\"write\"})",
-          "legendFormat": "本地SSD write 峰值并发数",
+          "expr": "max by (service_name) (yrcache_engine_ssd_io_request_concurrency_window_peak{service_name=~\"$service_name\",op=\"read\"})",
+          "legendFormat": "本地SSD read 正在处理的请求数（峰值）",
+          "refId": "K"
+        },
+        {
+          "editorMode": "code",
+          "expr": "max by (service_name) (yrcache_engine_ssd_io_concurrency_window_peak{service_name=~\"$service_name\",op=\"write\"})",
+          "legendFormat": "{{service_name}} SSD write chunk 并发峰值",
+          "range": true,
           "refId": "D"
         },
         {
+          "expr": "max by (service_name) (yrcache_engine_ssd_io_request_concurrency_window_peak{service_name=~\"$service_name\",op=\"write\"})",
+          "legendFormat": "本地SSD write 正在处理的请求数（峰值）",
+          "refId": "L"
+        },
+        {
           "expr": "sum by (service_name) (yrcache_engine_h2d_concurrency{service_name=~\"$service_name\",level=\"request\"})",
-          "legendFormat": "H2D正在处理的请求数",
+          "legendFormat": "H2D 正在处理的请求数",
           "refId": "E"
         },
         {
           "expr": "sum by (service_name) (yrcache_engine_h2d_concurrency{service_name=~\"$service_name\",level=\"chunk\"})",
-          "legendFormat": "H2D正在处理的chunk数",
+          "legendFormat": "H2D 正在处理的chunk数",
           "refId": "F"
         },
         {
           "expr": "sum by (service_name) (yrcache_engine_h2d_concurrency_window_peak{service_name=~\"$service_name\",level=\"request\"})",
-          "legendFormat": "H2D峰值正在处理的请求数",
+          "legendFormat": "H2D 正在处理的请求数（峰值）",
           "refId": "G"
         },
         {
           "expr": "sum by (service_name) (yrcache_engine_h2d_concurrency_window_peak{service_name=~\"$service_name\",level=\"chunk\"})",
-          "legendFormat": "H2D峰值正在处理的chunk数",
+          "legendFormat": "H2D 正在处理的chunk数（峰值）",
           "refId": "H"
         }
       ],
@@ -3122,7 +3152,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 90
+        "y": 99
       },
       "id": 9,
       "panels": [],
@@ -3151,7 +3181,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 91
+        "y": 100
       },
       "id": 180,
       "options": {
@@ -3197,7 +3227,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 91
+        "y": 100
       },
       "id": 181,
       "options": {
@@ -3243,7 +3273,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 99
+        "y": 108
       },
       "id": 182,
       "options": {
@@ -3289,7 +3319,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 99
+        "y": 108
       },
       "id": 184,
       "options": {
@@ -3340,7 +3370,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 107
+        "y": 116
       },
       "id": 183,
       "options": {
@@ -3375,7 +3405,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 115
+        "y": 124
       },
       "id": 10,
       "panels": [],
@@ -3404,7 +3434,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 116
+        "y": 125
       },
       "id": 190,
       "options": {
@@ -3460,7 +3490,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 116
+        "y": 125
       },
       "id": 191,
       "options": {
@@ -3526,5 +3556,5 @@
   "timezone": "browser",
   "title": "YRCache_TTFT_Analysis",
   "uid": "yrcache-monitor",
-  "version": 63
+  "version": 78
 }
