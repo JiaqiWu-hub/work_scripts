@@ -1438,6 +1438,10 @@
         "first_token",
         "finished"
       ]);
+      const DEFAULT_VISIBLE_CONNECTOR_EVENT_KINDS = new Set([
+        "prefetch_trigger",
+        "prefetch_completed"
+      ]);
 
       const CONNECTOR_INTERFACE_ORDER = [
         "on_new_request",
@@ -1877,6 +1881,11 @@
             call.eventKind === "retrieve_uncompleted";
           const triggersPrefetch = call.eventKind === "prefetch_trigger";
           const completesPrefetch = call.eventKind === "prefetch_completed";
+          const allCallSuffix =
+            call.interfaceName === "get_num_new_matched_tokens" &&
+            call.eventKind === "call"
+              ? "\uFF08\u6240\u6709\u8c03\u7528\u70b9\uFF09"
+              : "";
           const retrieveTriggerSuffix = triggersRetrieve
             ? "（触发 RETRIEVE）"
             : "";
@@ -1902,7 +1911,7 @@
           nextMarkerNumbers[markerGroup] += 1;
           return {
             key: call.key,
-            label: `${connectorScopeLabel(call.scope)} · ${call.interfaceName}${retrieveTriggerSuffix}${retrieveNotTriggeredSuffix}${retrieveCompletionSuffix}${retrieveUncompletedSuffix}${prefetchTriggerSuffix}${prefetchCompletionSuffix}`,
+            label: `${connectorScopeLabel(call.scope)} · ${call.interfaceName}${allCallSuffix}${retrieveTriggerSuffix}${retrieveNotTriggeredSuffix}${retrieveCompletionSuffix}${retrieveUncompletedSuffix}${prefetchTriggerSuffix}${prefetchCompletionSuffix}`,
             markerGroup,
             markerColor: TIMESTAMP_MARKER_GROUPS[markerGroup].color,
             markerNumber: nextMarkerNumbers[markerGroup],
@@ -1927,7 +1936,14 @@
         state.timestampLabelWidthCache = new Map();
         state.timestampSelectionVersion += 1;
         state.navigatorCache = null;
-        state.visibleTimestampKeys = new Set(DEFAULT_VISIBLE_TIMESTAMP_KEYS);
+        state.visibleTimestampKeys = new Set([
+          ...DEFAULT_VISIBLE_TIMESTAMP_KEYS,
+          ...state.connectorTimestampDefinitions
+            .filter((definition) =>
+              DEFAULT_VISIBLE_CONNECTOR_EVENT_KINDS.has(definition.eventKind)
+            )
+            .map((definition) => definition.key)
+        ]);
         renderTimestampControls();
       }
 
